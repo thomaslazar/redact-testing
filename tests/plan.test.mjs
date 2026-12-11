@@ -118,3 +118,10 @@ test('pure', () => {
   assert.equal(summary(s, p).why, null);
   assert.ok(applyPlan(s, p));
 });
+
+test('a crafted plan on a closed level or wrong zone is flagged', () => {
+  const s = newSite(), mk = (type, depth) => ({ rooms: [...startPlan(s).rooms, { id: 'n1', type, depth, x: 3, y: 2 }], next: 2 });
+  const a = summary(s, mk('lab', -2)), b = summary(s, mk('offices', -1));
+  assert.deepEqual([a.bad.n1, a.why], ['level', 'level']);
+  assert.deepEqual([b.bad.n1, b.why], ['zone', 'zone']);
+});

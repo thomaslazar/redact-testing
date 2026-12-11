@@ -1,21 +1,22 @@
 // Pure save document + save codes. No DOM, no storage.
 import { newSite, validSite } from './site.js';
-export const CURRENT = 1;
+import { validPlan } from './plan.js';
+export const CURRENT = 2;
 const PREFIX = 'RD1.';
 const hex = n => (n >>> 0).toString(16).padStart(8, '0');
 
 export const newSave = (rand, nowMs) => {
   const r = rand(), iso = new Date(nowMs).toISOString();
-  return { v: CURRENT, id: hex(r[0]) + hex(r[1]), created: iso, saved: iso, real: nowMs, seed: r[2] >>> 0, sessions: 0, backedUp: 0, site: newSite(), flags: {} };
+  return { v: CURRENT, id: hex(r[0]) + hex(r[1]), created: iso, saved: iso, real: nowMs, seed: r[2] >>> 0, sessions: 0, backedUp: 0, site: newSite(), plan: null, flags: {} };
 };
 
 const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const cnt = n => Number.isInteger(n) && n >= 0;
 export const validSave = d => obj(d) && d.v === CURRENT && /^[0-9a-f]{16}$/.test(d.id) && typeof d.created === 'string' && typeof d.saved === 'string'
-  && cnt(d.real) && cnt(d.seed) && cnt(d.sessions) && cnt(d.backedUp) && validSite(d.site) && obj(d.flags);
+  && cnt(d.real) && cnt(d.seed) && cnt(d.sessions) && cnt(d.backedUp) && validSite(d.site) && (d.plan === null || validPlan(d.site, d.plan)) && obj(d.flags);
 
 // migrations use frozen literals, never live data (src/data/*); renaming a room id needs a migration
-export const MIGRATIONS = {}; // from-version -> doc => doc at from-version + 1
+export const MIGRATIONS = { 1: d => ({ ...d, v: 2, plan: null }) }; // from-version -> doc => doc at from-version + 1
 
 export const migrate = d => {
   if (!obj(d) || !Number.isInteger(d.v) || d.v < 1) throw new Error('bad');

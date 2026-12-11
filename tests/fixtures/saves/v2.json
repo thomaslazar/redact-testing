@@ -1,0 +1,168 @@
+{
+ "v": 2,
+ "id": "123456789abcdef0",
+ "created": "2026-12-11T12:00:00.000Z",
+ "saved": "2026-12-11T12:00:00.000Z",
+ "real": 1796994060000,
+ "seed": 42,
+ "sessions": 2,
+ "backedUp": 0,
+ "site": {
+  "t": 3660000,
+  "funding": 410,
+  "dug": {
+   "-2": 18000000
+  },
+  "rooms": [
+   {
+    "id": "r1",
+    "type": "elevator",
+    "depth": 0,
+    "x": 2,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r2",
+    "type": "elevator",
+    "depth": -1,
+    "x": 2,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r3",
+    "type": "elevator",
+    "depth": -2,
+    "x": 2,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r4",
+    "type": "admin",
+    "depth": 0,
+    "x": 2,
+    "y": 1,
+    "done": 0
+   },
+   {
+    "id": "r5",
+    "type": "visitors",
+    "depth": 0,
+    "x": 1,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r6",
+    "type": "delivery",
+    "depth": 0,
+    "x": 3,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r7",
+    "type": "corridor",
+    "depth": -1,
+    "x": 2,
+    "y": 3,
+    "done": 300000
+   },
+   {
+    "id": "r8",
+    "type": "lab",
+    "depth": -1,
+    "x": 3,
+    "y": 3,
+    "done": 3600000
+   },
+   {
+    "id": "r9",
+    "type": "corridor",
+    "depth": -1,
+    "x": 1,
+    "y": 2,
+    "done": 3900000
+   }
+  ],
+  "next": 10
+ },
+ "plan": {
+  "rooms": [
+   {
+    "id": "r1",
+    "type": "elevator",
+    "depth": 0,
+    "x": 2,
+    "y": 2
+   },
+   {
+    "id": "r2",
+    "type": "elevator",
+    "depth": -1,
+    "x": 2,
+    "y": 2
+   },
+   {
+    "id": "r3",
+    "type": "elevator",
+    "depth": -2,
+    "x": 2,
+    "y": 2
+   },
+   {
+    "id": "r4",
+    "type": "admin",
+    "depth": 0,
+    "x": 2,
+    "y": 1
+   },
+   {
+    "id": "r5",
+    "type": "visitors",
+    "depth": 0,
+    "x": 1,
+    "y": 2
+   },
+   {
+    "id": "r6",
+    "type": "delivery",
+    "depth": 0,
+    "x": 3,
+    "y": 2
+   },
+   {
+    "id": "r7",
+    "type": "corridor",
+    "depth": -1,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "id": "r8",
+    "type": "lab",
+    "depth": -1,
+    "x": 3,
+    "y": 4
+   },
+   {
+    "id": "r9",
+    "type": "corridor",
+    "depth": -1,
+    "x": 1,
+    "y": 2
+   },
+   {
+    "id": "n1",
+    "type": "corridor",
+    "depth": -1,
+    "x": 3,
+    "y": 3
+   }
+  ],
+  "next": 2
+ },
+ "flags": {}
+}

@@ -76,3 +76,19 @@ export function applyPlan(site, plan) {
   });
   return { ...site, funding: site.funding - net, next, rooms };
 }
+
+// Trust boundary for imported saves: never throws, returns false on junk.
+export const validPlan = (site, plan) => {
+  const o = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (!o(plan) || !Number.isInteger(plan.next) || plan.next < 1 || !Array.isArray(plan.rooms)) return false;
+  const ids = new Set(), old = new Map(site.rooms.map(r => [r.id, r]));
+  for (const r of plan.rooms) {
+    if (!o(r) || typeof r.id !== 'string' || ids.has(r.id) || !Object.hasOwn(ROOMS, r.type) || !DEPTHS.includes(r.depth)) return false;
+    ids.add(r.id);
+    const { w, h } = ROOMS[r.type], k = /^n(\d+)$/.exec(r.id);
+    if (!(old.has(r.id) || (k && +k[1] >= 1 && +k[1] < plan.next))) return false;
+    if (![r.x, r.y].every(Number.isInteger) || r.x < 0 || r.y < 0 || r.x + w > GRID.w || r.y + h > GRID.h) return false;
+  }
+  for (const f of site.rooms) if (ROOMS[f.type].fixed && !plan.rooms.some(r => r.id === f.id && r.type === f.type && !moved(f, r))) return false;
+  return plan.rooms.every((a, i) => plan.rooms.slice(i + 1).every(b => a.depth !== b.depth || !tiles(a).some(([x, y]) => covers(b, x, y))));
+};
