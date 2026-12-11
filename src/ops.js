@@ -170,10 +170,10 @@ export function advance(site, ms, seed) {
 
 // Trust boundary for imported saves: never throws.
 const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-const cnt = n => Number.isInteger(n) && n >= 0;
+const cnt = n => Number.isSafeInteger(n) && n >= 0;
 const uniq = xs => new Set(xs).size === xs.length;
 export const validOps = site => {
-  if (!obj(site) || !Array.isArray(site.rooms) || !cnt(site.research) || !cnt(site.reqs) || !Number.isInteger(site.sn) || site.sn < 1) return false;
+  if (!obj(site) || !Array.isArray(site.rooms) || !cnt(site.research) || !cnt(site.reqs) || !Number.isSafeInteger(site.sn) || site.sn < 1) return false;
   const { staff, held, tests, files, log } = site;
   if (!Array.isArray(staff) || !Array.isArray(held) || !Array.isArray(tests) || !obj(files) || !Array.isArray(log) || log.length > 50) return false;
   // held: known anomaly, each at most once, in its own existing room of the anomaly's cell type

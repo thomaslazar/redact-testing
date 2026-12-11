@@ -138,7 +138,7 @@ export function drawSite(root, ctx) {
   const wrap = el('div', 'sheet-wrap', null, { hidden: true, onclick: e => { if (e.target === wrap) close(); }, onkeydown: e => { if (e.key === 'Escape') close(); } });
   root.onkeydown = e => { if (e.key === 'Escape' && moving && wrap.hidden) stopMoving(); };
   const close = () => { wrap.hidden = true; sheetLive = []; opener?.focus(); opener = null; };
-  // keep: a redraw of the same sheet, which keeps the scroll position and the focused button (same text, else same place)
+  // keep: a redraw of the same sheet, which keeps the scroll position and the focused button (same place, else same text)
   let keep = false;
   const sheet = (head, nodes = [], full = false) => {
     const p = el('div', full ? 'sheet page file' : 'sheet page', null, { tabIndex: -1 }), old = keep && !wrap.hidden && wrap.firstChild;
@@ -146,7 +146,7 @@ export function drawSite(root, ctx) {
     p.append(head, ...nodes, btn(full ? t('close') : t('cancel'), close));
     const was = old && old.contains(document.activeElement) ? document.activeElement : null, olds = old ? [...old.querySelectorAll('button')] : [];
     ctx.fresh(); if (wrap.hidden) opener = document.activeElement; wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f());
-    const bs = [...p.querySelectorAll('button')], to = was && (bs.find(b => b.textContent === was.textContent) ?? bs[olds.indexOf(was)]);
+    const bs = [...p.querySelectorAll('button')], to = was && (bs.length === olds.length ? bs[olds.indexOf(was)] : bs.find(b => b.textContent === was.textContent));
     if (old) p.scrollTop = old.scrollTop;
     (to && !to.disabled ? to : p).focus({ preventScroll: !!old });
   };

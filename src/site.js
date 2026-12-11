@@ -105,7 +105,7 @@ export function rushDig(site) {
 // plain clock, no events: ops.js advance is the real one
 export const advance = (site, ms) => ({ ...site, t: site.t + Math.max(0, ms) });
 
-const int = n => Number.isInteger(n);
+const int = n => Number.isSafeInteger(n);
 const cnt = n => int(n) && n >= 0;
 export const validSite = s => !!s && typeof s === 'object' && cnt(s.t) && int(s.funding) && int(s.next)
   && !!s.dug && typeof s.dug === 'object' && (s.dug['-2'] === null || cnt(s.dug['-2']))

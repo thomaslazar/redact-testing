@@ -110,6 +110,9 @@ Built. Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
   bay and held cells cannot change in a draft, so tapping them opens their operations sheet
   (a held cell notes that it stays as it is). Hiring, intake, requisitions, assignment, tests,
   test rushes and transfers all work; the delivery badge and held-cell names show too.
+  While a draft is open the delivery bay offers only free cells the draft keeps in place.
+- Site changes can invalidate an open draft: the weekly D-class batch or an arriving hire can
+  make the draft fail the `beds` check on confirm. Discard it, or keep enough bed rooms.
 
 ### Fixed values
 

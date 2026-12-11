@@ -12,7 +12,7 @@ export const newSave = (rand, nowMs) => {
 };
 
 const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
-const cnt = n => Number.isInteger(n) && n >= 0;
+const cnt = n => Number.isSafeInteger(n) && n >= 0;
 export const validSave = d => obj(d) && d.v === CURRENT && /^[0-9a-f]{16}$/.test(d.id) && typeof d.created === 'string' && typeof d.saved === 'string'
   && cnt(d.real) && cnt(d.seed) && cnt(d.sessions) && cnt(d.backedUp) && validSite(d.site) && validOps(d.site) && (d.plan === null || validPlan(d.site, d.plan)) && obj(d.flags);
 

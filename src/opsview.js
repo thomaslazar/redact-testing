@@ -71,9 +71,10 @@ function delivery(ui, r) {
   const s = ui.doc.site, ds = of(s, 'dclass'), why = whyNotRequisition(s);
   const asks = requests(s).map(a => {
     const A = ANOMALIES[a], kind = t(ROOMS[A.cell].nameKey), box = el('div', 'item');
-    const room = s.rooms.find(o => o.type === A.cell && built(s, o) && !s.held.some(h => h.room === o.id));
+    const p = ui.doc.plan, stays = o => !p || p.rooms.some(x => x.id === o.id && x.depth === o.depth && x.x === o.x && x.y === o.y);
+    const free = s.rooms.find(o => o.type === A.cell && built(s, o) && !s.held.some(h => h.room === o.id)), room = free && stays(free) ? free : null;
     box.append(el('b', '', t(A.nameKey)), el('p', '', t('reqInfo', { cls: t(A.classKey), n: num(A.allowance), cell: kind })),
-      room ? btn(t('accept'), ui.on(s => accept(s, a, room.id))) : el('p', 'reason', t('reqNeedCell', { cell: kind })));
+      room ? btn(t('accept'), ui.on(s => accept(s, a, room.id))) : el('p', 'reason', free ? t('reqPlanCell', { cell: kind }) : t('reqNeedCell', { cell: kind })));
     return box;
   });
   ui.sheet(el('h2', '', t(ROOMS[r.type].nameKey)), [el('h3', '', t('reqTitle')), ...(asks.length ? asks : [el('p', '', t('reqNone'))]),
@@ -116,7 +117,8 @@ function file(ui, r, a) {
     const p = el('p');
     if (isRead(s, a, c.id)) p.textContent = t(c.textKey);
     else {
-      const by = A.tests.find(d => d.section === c.id), bar = el('span', 'redact', t(c.textKey).replace(/\S/g, 'x'), { role: 'img' });
+      const by = A.tests.find(d => d.section === c.id), bar = el('span', 'redact', t(c.textKey).replace(/\S/g, 'x'));
+      bar.setAttribute('role', 'img');
       bar.setAttribute('aria-label', t('redacted'));
       p.append(bar, el('small', '', c.id === 'description' ? t('fileStudyLeft', { n: A.describeAt - studied })
         : t('fileNeedsTest', { name: t(by.nameKey) })));

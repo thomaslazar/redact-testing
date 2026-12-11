@@ -106,3 +106,10 @@ test('validPlan refuses bad drafts and never throws', () => {
     null, 5, [], { rooms: 'x', next: 1 }, { ...p, rooms: [null] }, { ...p, rooms: [7] }])
     assert.equal(validPlan(s, bad), false, JSON.stringify(bad));
 });
+
+test('validSave refuses unsafe integers and does not throw', () => {
+  for (const [k, v] of [['t', 1e300], ['sn', 1e21]]) {
+    const d = doc(); d.site = { ...d.site, [k]: v };
+    assert.equal(validSave(d), false);
+  }
+});

@@ -158,6 +158,7 @@
   "reqNone": "Keine Anfragen.",
   "reqInfo": "{cls}. Zuschuss {n} pro Tag. Benötigt: {cell}.",
   "reqNeedCell": "Zuerst bauen oder freimachen: {cell}.",
+  "reqPlanCell": "Dein Entwurf verschiebt oder entfernt die freie Zelle: {cell}. Entwurf zuerst bestätigen oder verwerfen.",
   "accept": "Annehmen",
   "dclassTitle": "D-Klasse",
   "dclassPresent": "Vor Ort: {n}",

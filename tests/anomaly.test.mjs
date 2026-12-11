@@ -178,3 +178,12 @@ test('every test names a section of its anomaly and both outcome kinds exist', (
     assert.ok(x.outcomes.every(o => o.w > 0 && o.lost <= x.dclass), x.id);
   }
 });
+
+test('every file section of every anomaly can be unlocked', () => {
+  for (const A of Object.values(ANOMALIES)) for (const c of A.sections) {
+    if (c.id === 'intro') continue;
+    const n = A.tests.filter(d => d.section === c.id).length;
+    if (c.id === 'description') assert.ok(A.describeAt > 0 && A.maxStudy > 0);
+    else assert.ok(n >= 1, `${A.nameKey} ${c.id}`);
+  }
+});
