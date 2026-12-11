@@ -72,7 +72,7 @@ function delivery(ui, r) {
   const asks = requests(s).map(a => {
     const A = ANOMALIES[a], kind = t(ROOMS[A.cell].nameKey), box = el('div', 'item');
     const p = ui.doc.plan, stays = o => !p || p.rooms.some(x => x.id === o.id && x.depth === o.depth && x.x === o.x && x.y === o.y);
-    const free = s.rooms.find(o => o.type === A.cell && built(s, o) && !s.held.some(h => h.room === o.id)), room = free && stays(free) ? free : null;
+    const frees = s.rooms.filter(o => o.type === A.cell && built(s, o) && !s.held.some(h => h.room === o.id)), free = frees.length > 0, room = frees.find(stays) ?? null;
     box.append(el('b', '', t(A.nameKey)), el('p', '', t('reqInfo', { cls: t(A.classKey), n: num(A.allowance), cell: kind })),
       room ? btn(t('accept'), ui.on(s => accept(s, a, room.id))) : el('p', 'reason', free ? t('reqPlanCell', { cell: kind }) : t('reqNeedCell', { cell: kind })));
     return box;
