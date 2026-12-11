@@ -80,12 +80,14 @@ const save = async () => { await commit(store, cur.doc); await reload(); if (cur
 const act = fn => guard(async () => {
   let doc;
   try { doc = fn(now()); } catch (e) { if (!Object.hasOwn(ERR, e.message)) throw e; return toast(ERR[e.message]()); }
-  cur.doc = doc; await save(); play(true);
+  cur.doc = doc;
+  try { await save(); } finally { play(true); }
 });
 let update = null;   // redraws the parts of the site screen that show time
 function play(same = false) {
+  cur.doc = now();
   show('game', null, same);
-  update = drawSite($('game'), { doc: cur.doc, t, act, toast, save: guard(save), menu });
+  update = drawSite($('game'), { doc: cur.doc, t, act, fresh: () => { shownAt = performance.now(); }, toast, save: guard(save), menu });
 }
 // real time runs on while the site is shown; saved on actions and when the page is hidden, not every tick
 setInterval(() => {

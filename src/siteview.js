@@ -84,7 +84,7 @@ export function drawSite(root, ctx) {
     const p = el('div', 'sheet page', null, { tabIndex: -1 });
     Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-label': head.textContent }).forEach(([k, v]) => p.setAttribute(k, v));
     p.append(head, ...nodes, btn(t('cancel'), close));
-    opener = document.activeElement; wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f()); p.focus();
+    ctx.fresh(); opener = document.activeElement; wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f()); p.focus();
   };
 
   function buildSheet(x, y) {
