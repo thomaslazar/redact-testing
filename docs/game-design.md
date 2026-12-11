@@ -117,7 +117,7 @@ Built (M1): real-time clock, the 24-hour cap and clock-jump safety.
   worked out when the game opens (no server, no notifications). The same cap applies to a
   background tab that was frozen for days.
 - A clock that jumps backwards never makes negative time and never un-finishes a room. Site
-  time waits until the clock passes the last seen time; the last seen time never moves back.
+  time is not applied for the jump, and resumes from the corrected clock.
 - Clock cheating is not guarded against (single player).
 - Scale: one site day is one real day. The player queues work and checks in a few times a day.
 - Starting funding is enough to rush the first handful of rooms, so a new game never waits.
@@ -255,6 +255,6 @@ people. Add `tools/sim.mjs` once the economy runs.
 ## Decision log
 
 - 2026-12-11: building and the clock first (M1). Keter vault unaffordable until income exists.
-- 2026-12-11: after a backwards clock jump, site time waits until the clock passes the last
-  seen time.
+- 2026-12-11: after a backwards clock jump, no time is applied and site time resumes from
+  the corrected clock (replaces waiting until the clock passes the old time).
 - 2026-12-11: two channels, release and testing, with separate prefixes.

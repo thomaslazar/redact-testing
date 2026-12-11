@@ -79,8 +79,8 @@ up after five sessions without one.
 
 All times are ms. `site.t` only grows. `elapsed(last, now)` is `min(CAP_MS, max(0, now - last))`,
 with `CAP_MS` of 24 hours. `catchUp(doc, now)` advances `site.t` by `elapsed(doc.real, now)` and
-sets `real` to `max(doc.real, now)`, so a backwards clock jump adds nothing and `real` never
-moves back. The same function runs at app start and on the per-second tick, so a frozen tab
+sets `real` to `now`, so a backwards clock jump applies no time and time resumes from the
+corrected clock. The same function runs at app start and on the per-second tick, so a frozen tab
 also gets at most 24 hours. The UI saves on actions and when the page is hidden, not on every
 tick.
 

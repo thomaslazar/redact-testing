@@ -19,12 +19,12 @@ test('caps at 24 hours', () => {
   assert.equal(elapsed(0, 1e15), CAP_MS);
 });
 
-test('clock backwards applies nothing and never moves real back', () => {
+test('clock backwards applies nothing and resets real to now', () => {
   const d = mk(), r = catchUp(d, R - 3_600_000);
   assert.equal(r.away, 0);
   assert.equal(r.doc.site.t, d.site.t);
-  assert.equal(r.doc.real, R);
-  assert.equal(catchUp(r.doc, R + 60_000).away, 60_000);
+  assert.equal(r.doc.real, R - 3_600_000);
+  assert.equal(catchUp(r.doc, R - 3_600_000 + 60_000).away, 60_000);
 });
 
 test('rooms finish while away', () => {
