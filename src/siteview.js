@@ -11,6 +11,7 @@ export const ERR = {
   level: () => t('errLevel'), zone: () => t('errZone'), bounds: () => t('errBounds'), taken: () => t('errTaken'), link: () => t('errLink'),
   funds: () => t('errFunds'), built: () => t('errBuilt'), dug: () => t('errDug'), fixed: () => t('errFixed'), missing: () => t('errMissing'), same: () => t('errSame'),
   occupied: () => t('errOccupied'), beds: () => t('errBeds'), cap: () => t('errCap'), arriving: () => t('errArriving'), busy: () => t('errBusy'),
+  full: () => t('errFull'), cell: () => t('errCell'), lab: () => t('errLab'), staff: () => t('errStaff'), dclass: () => t('errDclass'),
 };
 // short labels on the grid; the elevator is drawn as ▣
 const TAG = {

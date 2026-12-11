@@ -76,9 +76,8 @@ test('scp/lang copy rules, and no key shared with lang/en.json', () => {
   }
   for (const k in scpEn) assert.ok(!(k in en), `${k} is in both lang/ and scp/lang/`);
 });
-// Task 3 turns the next two checks on when it adds src/data/anomalies.js
 const anomalies = src.find(({ f }) => f.pathname.endsWith('/data/anomalies.js'));
-test('every scp key is used in src/, and every scp999 key in anomalies.js exists', { skip: !anomalies && 'src/data/anomalies.js not written yet' }, () => {
+test('every scp key is used in src/, and every scp999 key in anomalies.js exists', () => {
   for (const k in scpEn) assert.ok(quoted.has(k), `${k} unused`);
   for (const [k] of anomalies.s.matchAll(/scp999\w+/g)) assert.ok(k in scpEn, `${k} missing`);
 });
