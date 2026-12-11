@@ -2,7 +2,7 @@
   "scp999Name": "SCP-999",
   "scp999Class": "Safe",
   "scp999Credit": "Nach „SCP-999“ von ProfSnider, https://scpwiki.com/scp-999, SCP Wiki, CC BY-SA 3.0.",
-  "scp999SecIntro": "Objekt-Nr.: SCP-999. Objektklasse: Safe. SCP-999 wird in einer üblichen Haltungszelle mit Bett, weichen Möbeln und einem Vorrat an Süßigkeiten gehalten. Personal darf es besuchen. Zutrittsanfragen werden selten abgelehnt.",
+  "scp999SecIntro": "Objekt-Nr.: SCP-999. Objektklasse: Safe. SCP-999 wird in einer üblichen Eindämmungszelle mit Bett, weichen Möbeln und einem Vorrat an Süßigkeiten gehalten. Personal darf es besuchen. Zutrittsanfragen werden selten abgelehnt.",
   "scp999SecDescription": "SCP-999 ist eine orangefarbene, gallertartige Masse von etwa 54 kg, ungefähr so groß wie ein großes Kissen. Sie hat die Konsistenz eines dicken, warmen Gels. Sie bewegt sich gleitend und kann sich strecken, um Gegenstände oder Personen zu erreichen.",
   "scp999SecAppearance": "Unter Beobachtung wirkt SCP-999 langsam, weich und unauffällig. Es gleitet auf jede Person zu, die die Zelle betritt, und wackelt dabei auf eine Weise, die das Personal als eifrig beschreibt. Es zeigt nie Aggression und hat keine erkennbaren Sinnesorgane.",
   "scp999SecEffects": "Berührung löst Euphorie, Lachen und eine anhaltende Stimmungsaufhellung aus. Betroffene fühlen sich sicher und ruhig. Die Wirkung klingt nach Stunden ab, bleibende Schäden wurden nicht gefunden. Manche Betroffene bitten um weiteren Kontakt.",
@@ -13,11 +13,11 @@
   "scp999TestFeeding": "Fütterung",
   "scp999TestAgitation": "Erregung",
   "scp999LogObserveA": "Dreißig Minuten Beobachtung. SCP-999 glitt durch die Zelle und hüpfte zweimal. Sonst nichts zu berichten.",
-  "scp999LogObserveB": "SCP-999 verschlief die Sitzung auf dem Kissen. Die Forscherin vermerkte eine Stimmungsverbesserung und wurde daran erinnert, dass dies kein zugelassener Messwert ist.",
-  "scp999LogContactA": "Der D-Klasse-Proband berührte SCP-999 und begann zu lachen. Das Lachen hielt zehn Minuten an. Der Proband fühlte sich nach eigener Angabe sehr wohl.",
-  "scp999LogContactB": "Der D-Klasse-Proband saß die ganze Stunde bei SCP-999. Danach bat er um Versetzung in diese Zelle. Die Bitte wurde vermerkt.",
+  "scp999LogObserveB": "SCP-999 verschlief die Sitzung auf dem Kissen. Die forschende Person vermerkte eine Stimmungsverbesserung und wurde daran erinnert, dass dies kein zugelassener Messwert ist.",
+  "scp999LogContactA": "Die D-Klasse-Testperson berührte SCP-999 und begann zu lachen. Das Lachen hielt zehn Minuten an. Die Testperson fühlte sich nach eigener Angabe sehr wohl.",
+  "scp999LogContactB": "Die D-Klasse-Testperson saß die ganze Stunde bei SCP-999. Danach bat die Testperson um Versetzung in diese Zelle. Die Bitte wurde vermerkt.",
   "scp999LogFeedingA": "SCP-999 fraß die Süßigkeiten aus der Schale und ignorierte das Fleisch. Die Schale wurde gereinigt, der Boden ebenso.",
   "scp999LogFeedingB": "Vor die Wahl zwischen Süßem und Fleisch gestellt, glitt SCP-999 sofort zu den Süßigkeiten. Das Fleisch blieb unberührt.",
-  "scp999LogAgitationA": "Der D-Klasse-Proband schrie und trat gegen die Wand. SCP-999 rückte nah heran und blieb ruhig, nach wenigen Minuten hörte der Proband auf.",
-  "scp999LogAgitationB": "Der D-Klasse-Proband weigerte sich, die Zelle nach dem Test zu verlassen, und wurde außerhalb des Standorts neu eingesetzt."
+  "scp999LogAgitationA": "Die D-Klasse-Testperson schrie und trat gegen die Wand. SCP-999 rückte nah heran und blieb ruhig, nach wenigen Minuten hörte die Testperson auf.",
+  "scp999LogAgitationB": "Die D-Klasse-Testperson weigerte sich, die Zelle nach dem Test zu verlassen, und wurde außerhalb des Standorts neu eingesetzt."
 }
