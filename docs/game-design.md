@@ -68,7 +68,8 @@ Built (M1).
 - **Placing.** A room goes on free tiles inside the grid, on a level that is open, in a zone
   that allows it, linked to the elevator, with enough funding. A 2 x 2 vault must fit fully.
 - **Demolish.** Refused if it would cut off another room, or if the room is fixed. A finished
-  room refunds half its cost (rounded down); an unfinished one refunds all of it.
+  room refunds half its cost (rounded down); an unfinished one refunds all of it. A relocated
+  room (see plan mode) counts as finished for this, even while it is relocating.
 - **Rush.** Any build, and the dig, can be finished at once for funding. The price is
   `ceil(minutesLeft / 2)`, minimum 1.
 - **Excavate.** Level -2 costs 800 funding and takes 240 minutes. Rooms can go there once dug.
@@ -88,7 +89,8 @@ Built (`feat/plan-mode`). Spec: `superpowers/specs/2026-12-11-plan-mode-design.m
   and why Confirm is off.
 - **Relocation** of a finished room costs a quarter of its price and a quarter of its build
   time, both rounded up (`ceil(cost / 4)`, `ceil(mins / 4)`). The room is under construction
-  until then and can be rushed. Moving a room still being built is free and keeps its time.
+  until then and can be rushed. Moving a room still being built is free and keeps its time. A relocated room is marked
+  `moved` and keeps the half refund when removed, so moving it first never saves money.
 - **Confirm** needs every draft room linked to its level's elevator, a change from the site,
   and funding for the net. New rooms start building, moved rooms start relocating, removed
   rooms pay the demolish refund, and the net is charged at once. Prices follow the site at the
@@ -106,7 +108,7 @@ Built (`feat/plan-mode`). Spec: `superpowers/specs/2026-12-11-plan-mode-design.m
 | Start funding | `START_FUNDING = 1500` |
 | Dig level -2 | `DIG = { cost: 800, mins: 240 }` |
 | Rush price | `ceil(minutesLeft / 2)` funding, minimum 1 |
-| Demolish refund | finished: `floor(cost / 2)`; unfinished: full cost |
+| Demolish refund | finished or relocated: `floor(cost / 2)`; never finished and unmoved: full cost |
 | Relocation (plan mode) | `ceil(cost / 4)` funding and `ceil(mins / 4)` minutes; free while unfinished |
 | Away cap | `CAP_MS = 86_400_000` (24 hours) |
 

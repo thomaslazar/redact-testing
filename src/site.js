@@ -13,6 +13,8 @@ export const newSite = () => ({
 
 export const open = (site, depth) => depth === 0 || depth === -1 || (depth === -2 && site.dug['-2'] !== null && site.dug['-2'] <= site.t);
 export const built = (site, room) => room.done <= site.t;
+// a finished or relocated (room.moved) room refunds half; only a never-finished, unmoved one refunds all
+export const refund = (site, room) => { const { cost } = ROOMS[room.type]; return built(site, room) || room.moved ? Math.floor(cost / 2) : cost };
 
 export const tiles = r => { const { w, h } = ROOMS[r.type], out = []; for (let dx = 0; dx < w; dx++) for (let dy = 0; dy < h; dy++) out.push([r.x + dx, r.y + dy]); return out };
 export const covers = (r, x, y) => x >= r.x && y >= r.y && x < r.x + ROOMS[r.type].w && y < r.y + ROOMS[r.type].h;
@@ -67,8 +69,8 @@ export function whyNotRemove(site, roomId) {
 export function remove(site, roomId) {
   const why = whyNotRemove(site, roomId);
   if (why) fail(why);
-  const room = get(site, roomId), { cost } = ROOMS[room.type];
-  return { ...site, funding: site.funding + (built(site, room) ? Math.floor(cost / 2) : cost), rooms: site.rooms.filter(r => r !== room) };
+  const room = get(site, roomId);
+  return { ...site, funding: site.funding + refund(site, room), rooms: site.rooms.filter(r => r !== room) };
 }
 
 export function dig(site) {
@@ -93,4 +95,4 @@ export const validSite = s => !!s && typeof s === 'object' && cnt(s.t) && int(s.
   && !!s.dug && typeof s.dug === 'object' && (s.dug['-2'] === null || cnt(s.dug['-2']))
   && Array.isArray(s.rooms) && new Set(s.rooms.map(r => r?.id)).size === s.rooms.length
   && s.rooms.every(r => !!r && /^r\d+$/.test(r.id) && +r.id.slice(1) < s.next && Object.hasOwn(ROOMS, r.type)
-    && DEPTHS.includes(r.depth) && int(r.x) && int(r.y) && r.x >= 0 && r.y >= 0 && r.x + ROOMS[r.type].w <= GRID.w && r.y + ROOMS[r.type].h <= GRID.h && cnt(r.done));
+    && DEPTHS.includes(r.depth) && int(r.x) && int(r.y) && r.x >= 0 && r.y >= 0 && r.x + ROOMS[r.type].w <= GRID.w && r.y + ROOMS[r.type].h <= GRID.h && cnt(r.done) && (r.moved === undefined || r.moved === true));

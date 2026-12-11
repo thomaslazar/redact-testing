@@ -86,6 +86,13 @@ test('rush', () => {
   assert.throws(() => rush({ ...s, funding: 0 }, lab.id), { message: 'funds' });
 });
 
+test('demolishing a moved room mid-move refunds half', () => {
+  const s = place(newSite(), 'lab', -1, 2, 3), id = at(s, -1, 2, 3).id;
+  const m = { ...s, rooms: s.rooms.map(r => r.id === id ? { ...r, moved: true } : r) };
+  assert.equal(remove(m, id).funding, m.funding + 125);
+  assert.ok(validSite(m) && !validSite({ ...m, rooms: m.rooms.map(r => r.id === id ? { ...r, moved: 'x' } : r) }));
+});
+
 test('remove refunds', () => {
   const s = place(newSite(), 'lab', -1, 2, 3);
   const id = at(s, -1, 2, 3).id;

@@ -126,6 +126,15 @@ test('a crafted plan on a closed level or wrong zone is flagged', () => {
   assert.deepEqual([b.bad.n1, b.why], ['zone', 'zone']);
 });
 
+test('relocated room refunds half when removed, even mid-move', () => {
+  const b = builtLab(), t = applyPlan(b, planMove(b, startPlan(b), 'r7', -1, 3, 2));
+  assert.equal(roomAt(t, -1, 3, 2).moved, true);
+  assert.ok(!built(t, roomAt(t, -1, 3, 2)));
+  const p = planRemove(startPlan(t), 'r7');
+  assert.equal(summary(t, p).refunds, 125);
+  assert.equal(applyPlan(t, p).funding, t.funding + 125);
+});
+
 test('validPlan refuses an existing id retyped', () => {
   const s = withLab(), p = startPlan(s);
   assert.ok(validPlan(s, p));

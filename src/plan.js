@@ -1,7 +1,7 @@
 // Plan rules: a draft layout edited freely, then confirmed as one change. Pure: never mutates a site or plan.
 // Plan rooms keep their site id (r<n>) or get a draft id (n<k>); the link rule and funding are checked only on confirm.
 import { GRID, DEPTHS, ROOMS } from './data/site.js';
-import { ZONES, tiles, covers, linked, open, built } from './site.js';
+import { ZONES, tiles, covers, linked, open, built, refund } from './site.js';
 
 const MIN = 60000;
 const fail = reason => { throw new Error(reason) };
@@ -50,7 +50,7 @@ export function summary(site, plan) {
     if (!o) cost += c;
     else if (moved(o, r) && built(site, o)) fees += Math.ceil(c / 4);
   }
-  for (const o of site.rooms) if (!kept.has(o.id)) { const c = ROOMS[o.type].cost; refunds += built(site, o) ? Math.floor(c / 2) : c }
+  for (const o of site.rooms) if (!kept.has(o.id)) refunds += refund(site, o);
   const net = cost + fees - refunds, links = new Map(DEPTHS.map(d => [d, linked(plan.rooms, d)])), bad = {};
   for (const r of plan.rooms) {
     if (ROOMS[r.type].fixed) continue;   // fixed rooms never move; the -2 elevator stands before the level is dug
@@ -72,7 +72,8 @@ export function applyPlan(site, plan) {
     const o = old.get(r.id), { mins } = ROOMS[r.type];
     if (!o) return { ...r, id: 'r' + next++, done: site.t + mins * MIN };
     if (!moved(o, r)) return o;
-    return { ...o, depth: r.depth, x: r.x, y: r.y, done: built(site, o) ? site.t + Math.ceil(mins / 4) * MIN : o.done };
+    if (!built(site, o)) return { ...o, depth: r.depth, x: r.x, y: r.y };
+    return { ...o, depth: r.depth, x: r.x, y: r.y, done: site.t + Math.ceil(mins / 4) * MIN, moved: true };
   });
   return { ...site, funding: site.funding - net, next, rooms };
 }
@@ -85,6 +86,7 @@ export const validPlan = (site, plan) => {
   for (const r of plan.rooms) {
     if (!o(r) || typeof r.id !== 'string' || ids.has(r.id) || !Object.hasOwn(ROOMS, r.type) || !DEPTHS.includes(r.depth)) return false;
     ids.add(r.id);
+    if (ROOMS[r.type].fixed && !old.has(r.id)) return false;
     const { w, h } = ROOMS[r.type], k = /^n([1-9]\d*)$/.exec(r.id);
     if (!(old.has(r.id) ? old.get(r.id).type === r.type : k && +k[1] < plan.next)) return false;
     if (Object.keys(r).sort().join() !== 'depth,id,type,x,y') return false;

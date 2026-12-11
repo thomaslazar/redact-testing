@@ -2,7 +2,7 @@
 // Plan mode (doc.plan set) draws the draft instead, with a summary bar; build and demolish give way to the draft's add, move and remove.
 // drawSite returns update(doc): the per-second tick refreshes, in place, only what shows time.
 import { GRID, DEPTHS, DIG, ROOMS } from './data/site.js';
-import { open, built, roomAt, whyNot, place, minsLeft, rushCost, rush, whyNotRemove, remove, dig, digMinsLeft, rushDig } from './site.js';
+import { open, refund, roomAt, whyNot, place, minsLeft, rushCost, rush, whyNotRemove, remove, dig, digMinsLeft, rushDig } from './site.js';
 import { startPlan, whyNotPut, planAdd, planMove, planRemove, summary, applyPlan } from './plan.js';
 import { t } from './i18n.js';
 
@@ -71,6 +71,7 @@ export function drawSite(root, ctx) {
       // move mode: the tapped tile of this room is the target (keyboard clicks have no position: its top-left)
       const pick = e => { const k = b.getBoundingClientRect(), cell = (v, n) => Math.max(0, Math.min(n - 1, Math.floor(v * n))); tap(r.x + cell((e.clientX - k.left) / k.width, def.w), r.y + cell((e.clientY - k.top) / k.height, def.h)); };
       const b = at(btn('', e => moving ? pick(e) : p ? planSheet(r) : roomSheet(r), r.type === 'elevator' ? 'room lift' : 'room'), r.x, r.y, def.w, def.h), left = el('small');
+      b.dataset.id = r.id;
       b.classList.toggle('new', !!p && !o);
       b.classList.toggle('moved', moved);
       b.classList.toggle('bad', !!bad[r.id]);
@@ -86,6 +87,8 @@ export function drawSite(root, ctx) {
     return g;
   }
 
+  const stopMoving = () => { const id = moving; moving = null; body(); main.querySelector(`[data-id="${id}"]`)?.focus(); };
+
   // the draft's sums and the reason Confirm is off, refreshed every second: refunds and fees follow the site as rooms finish
   function planBar() {
     const box = el('div', 'plan'), sums = el('p', 'sums'), why = el('p', 'reason'), ok = btn(t('planConfirm'), ctx.act(d => ({ ...d, site: applyPlan(d.site, d.plan), plan: null })));
@@ -95,7 +98,7 @@ export function drawSite(root, ctx) {
       sums.replaceChildren(...[t('planCost', { n: num(m.cost) }), t('planFees', { n: num(m.fees) }), t('planRefunds', { n: num(m.refunds) }), t('planNet', { n: num(m.net) })].map(x => el('span', '', x)));
       why.textContent = m.why ? ERR[m.why]() : ''; ok.disabled = !!m.why;
     });
-    box.append(...(moving ? [el('p', 'reason', t('planMoveHint')), btn(t('cancel'), () => { moving = null; body(); })] : []), el('h2', '', t('planTitle')), sums, why, ok, btn(t('planDiscard'), ctx.act(d => ({ ...d, plan: null }))));
+    box.append(...(moving ? [el('p', 'reason', t('planMoveHint'), { role: 'status' }), btn(t('cancel'), stopMoving)] : []), el('h2', '', t('planTitle')), sums, why, ok, btn(t('planDiscard'), ctx.act(d => ({ ...d, plan: null }))));
     return box;
   }
 
@@ -114,6 +117,7 @@ export function drawSite(root, ctx) {
   // bottom sheet over the screen; an action redraws the screen, which closes it. Focus moves in, and back to the opener on close.
   let opener = null;
   const wrap = el('div', 'sheet-wrap', null, { hidden: true, onclick: e => { if (e.target === wrap) close(); }, onkeydown: e => { if (e.key === 'Escape') close(); } });
+  root.onkeydown = e => { if (e.key === 'Escape' && moving && wrap.hidden) stopMoving(); };
   const close = () => { wrap.hidden = true; sheetLive = []; opener?.focus(); opener = null; };
   const sheet = (head, ...nodes) => {
     const p = el('div', 'sheet page', null, { tabIndex: -1 });
@@ -151,7 +155,7 @@ export function drawSite(root, ctx) {
     if (d.fixed) return sheet(...head);
     const db = btn('', on(s => remove(s, r.id))), why = whyNotRemove(doc.site, r.id);
     db.disabled = !!why;
-    sheetLive.push(() => { db.textContent = t('demolish', { n: num(built(doc.site, r) ? Math.floor(d.cost / 2) : d.cost) }); });
+    sheetLive.push(() => { db.textContent = t('demolish', { n: num(refund(doc.site, r)) }); });
     sheet(...head, ...rushRow(r), db, ...(why ? [el('p', 'reason', ERR[why]())] : []));
   }
 
@@ -161,7 +165,7 @@ export function drawSite(root, ctx) {
     const d = ROOMS[r.type], o = doc.site.rooms.find(o => o.id === r.id), why = summary(doc.site, doc.plan).bad[r.id];
     const head = [el('h2', '', t(d.nameKey)), ...(why ? [el('p', 'reason', ERR[why]())] : [])];
     if (d.fixed) return sheet(...head);
-    sheet(...head, ...(o ? rushRow(o) : []), btn(t('planMove'), () => { close(); moving = r.id; body(); }), btn(t('planRemove'), onPlan((s, p) => planRemove(p, r.id))));
+    sheet(...head, ...(o ? rushRow(o) : []), btn(t('planMove'), () => { close(); moving = r.id; body(); main.querySelector('.plan button')?.focus(); }), btn(t('planRemove'), onPlan((s, p) => planRemove(p, r.id))));
   }
 
   const update = d => { doc = d; tick(); if (open(d.site, depth) !== shown) body(); else live.forEach(f => f()); sheetLive.forEach(f => f()); };

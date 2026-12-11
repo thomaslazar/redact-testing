@@ -70,6 +70,12 @@ test('v2 fixture: a draft moving the lab and adding a corridor loads', () => {
   assert.equal(d.plan.rooms.find(r => r.id === 'r8').y, 4);
 });
 
+test('save validation accepts moved: true only', () => {
+  const d = doc(), mv = v => ({ ...d, site: { ...d.site, rooms: d.site.rooms.map((r, i) => i ? r : { ...r, moved: v }) } });
+  assert.ok(validSave(mv(true)));
+  assert.equal(validSave(mv('x')), false);
+});
+
 test('validPlan refuses bad drafts and never throws', () => {
   const s = doc().site, p = { ...startPlan(s), next: 3 }, add = r => ({ ...p, rooms: [...p.rooms, r] });
   const lab = { id: 'n1', type: 'lab', depth: -1, x: 0, y: 0 };   // free, in bounds, known id
@@ -78,7 +84,7 @@ test('validPlan refuses bad drafts and never throws', () => {
   for (const bad of [add({ ...lab, id: 'r99' }), add({ ...lab, id: 'n3' }), add({ ...lab, id: 'n0' }), add({ ...lab, id: 'n01' }), add({ ...lab, id: 'x1' }),
     add({ ...lab, x: 2, y: 2 }), add({ ...same('r1'), x: 0, y: 0 }),
     { ...p, rooms: p.rooms.map(r => r.id === 'r2' ? { ...r, x: 3 } : r) }, { ...p, rooms: p.rooms.slice(1) },
-    add({ ...lab, type: 'nope' }), add({ ...lab, depth: 5 }), add({ ...lab, x: 9 }), { ...p, next: 0 }, { ...p, next: 1.5 },
+    add({ ...lab, type: 'nope' }), add({ ...lab, type: 'elevator', x: 0, y: 0 }), add({ ...lab, depth: 5 }), add({ ...lab, x: 9 }), { ...p, next: 0 }, { ...p, next: 1.5 },
     { ...p, rooms: p.rooms.map(r => r.id === 'r1' ? { ...r, type: 'lab' } : r) }, add({ ...lab, done: 0 }), add({ id: 'n2', type: 'lab', depth: -1, x: 1 }),
     null, 5, [], { rooms: 'x', next: 1 }, { ...p, rooms: [null] }, { ...p, rooms: [7] }])
     assert.equal(validPlan(s, bad), false, JSON.stringify(bad));

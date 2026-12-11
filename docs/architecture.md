@@ -58,7 +58,7 @@ One document per slot (`main`, plus `main.prev` and `main.bad`), stored in Index
 
 ```
 { v: 2, id, created, saved, real, seed, sessions, backedUp,
-  site: { t, funding, dug: { '-2': null | t }, rooms: [{ id, type, depth, x, y, done }], next },
+  site: { t, funding, dug: { '-2': null | t }, rooms: [{ id, type, depth, x, y, done, moved? }], next },
   plan: null | { rooms: [{ id, type, depth, x, y }], next },
   flags: {} }
 ```
@@ -71,6 +71,8 @@ One document per slot (`main`, plus `main.prev` and `main.bad`), stored in Index
 - Migration 1 to 2 adds `plan: null`.
 
 - `real` is the last seen real time in ms; `site.t` is site time in ms.
+- `moved` is optional, only ever `true`: plan mode sets it on a relocated room so the refund stays
+  half (`refund` in `site.js`). No migration needed.
 - `done` and `dug['-2']` are site-time ms when the work finishes.
 - Rooms are stored by `type` id. A removed or renamed room id needs a migration.
 
