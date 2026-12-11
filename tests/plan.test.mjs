@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newSite, place, advance, dig, built, rush, rushCost, roomAt } from '../src/site.js';
-import { startPlan, whyNotPut, planAdd, planMove, planRemove, summary, applyPlan } from '../src/plan.js';
+import { startPlan, whyNotPut, planAdd, planMove, planRemove, summary, applyPlan, validPlan } from '../src/plan.js';
 
 const M = 60000;
 const dug = s => advance(dig(s), 240 * M);
@@ -124,4 +124,10 @@ test('a crafted plan on a closed level or wrong zone is flagged', () => {
   const a = summary(s, mk('lab', -2)), b = summary(s, mk('offices', -1));
   assert.deepEqual([a.bad.n1, a.why], ['level', 'level']);
   assert.deepEqual([b.bad.n1, b.why], ['zone', 'zone']);
+});
+
+test('validPlan refuses an existing id retyped', () => {
+  const s = withLab(), p = startPlan(s);
+  assert.ok(validPlan(s, p));
+  assert.equal(validPlan(s, { ...p, rooms: p.rooms.map(r => r.id === 'r7' ? { ...r, type: 'corridor' } : r) }), false);
 });

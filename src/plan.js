@@ -85,8 +85,9 @@ export const validPlan = (site, plan) => {
   for (const r of plan.rooms) {
     if (!o(r) || typeof r.id !== 'string' || ids.has(r.id) || !Object.hasOwn(ROOMS, r.type) || !DEPTHS.includes(r.depth)) return false;
     ids.add(r.id);
-    const { w, h } = ROOMS[r.type], k = /^n(\d+)$/.exec(r.id);
-    if (!(old.has(r.id) || (k && +k[1] >= 1 && +k[1] < plan.next))) return false;
+    const { w, h } = ROOMS[r.type], k = /^n([1-9]\d*)$/.exec(r.id);
+    if (!(old.has(r.id) ? old.get(r.id).type === r.type : k && +k[1] < plan.next)) return false;
+    if (Object.keys(r).sort().join() !== 'depth,id,type,x,y') return false;
     if (![r.x, r.y].every(Number.isInteger) || r.x < 0 || r.y < 0 || r.x + w > GRID.w || r.y + h > GRID.h) return false;
   }
   for (const f of site.rooms) if (ROOMS[f.type].fixed && !plan.rooms.some(r => r.id === f.id && r.type === f.type && !moved(f, r))) return false;
