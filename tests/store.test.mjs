@@ -36,7 +36,7 @@ test('both missing', async () => {
 });
 
 test('newer main is kept', async () => {
-  const s = new MemoryStore(), raw = JSON.stringify({ v: 3 });
+  const s = new MemoryStore(), raw = JSON.stringify({ v: 4 });
   await s.save('main', raw);
   assert.deepEqual(await loadSave(s), { doc: null, from: null, newer: true, broken: false, error: false });
   await assert.rejects(commit(s, mk(1)), { message: 'newer' });

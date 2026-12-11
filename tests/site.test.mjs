@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { hire } from '../src/ops.js';
 import { newSite, open, built, roomAt, whyNot, place, minsLeft, rushCost, rush, whyNotRemove, remove, dig, digMinsLeft, rushDig, advance, validSite } from '../src/site.js';
 
 const M = 60000;
@@ -165,4 +166,14 @@ test('validSite refuses corrupted or hand-edited sites', () => {
     bad({ rooms: [...g.rooms, g.rooms[0]] }), room({ id: 'x1' }), room({ id: 'r01x' }), room({ id: 'r999' }), room({ depth: 1 }), room({ type: 'pool' }),
     room({ x: -1 }), room({ x: 6 }), room({ y: 6 }), room({ type: 'vaultKeter', depth: -2, x: 5, y: 0 }), room({ y: 1.5 }), room({ done: -1 }), room({ done: 1.5 }), room({ done: NaN })])
     assert.equal(x, false);
+});
+
+test('a bed room people need, or a held cell, cannot be demolished', () => {
+  const s = hire(advance(place(newSite(), 'quarters', -1, 2, 3), 30 * M), 1), q = at(s, -1, 2, 3).id;
+  assert.equal(whyNotRemove(s, q), 'beds');   // the hire is still arriving and already holds a bed
+  assert.throws(() => remove(s, q), { message: 'beds' });
+  assert.equal(whyNotRemove(advance(place(newSite(), 'quarters', -1, 2, 3), 30 * M), q), null);
+  const c = place(newSite(), 'cellSafe', -1, 2, 3), id = at(c, -1, 2, 3).id, held = { ...c, held: [{ anomaly: 'scp999', room: id }] };
+  assert.equal(whyNotRemove(held, id), 'occupied');
+  assert.throws(() => remove(held, id), { message: 'occupied' });
 });

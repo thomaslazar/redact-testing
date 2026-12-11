@@ -1,0 +1,143 @@
+{
+ "v": 3,
+ "id": "123456789abcdef0",
+ "created": "2026-12-11T12:00:00.000Z",
+ "saved": "2026-12-11T12:00:00.000Z",
+ "real": 1796994060000,
+ "seed": 42,
+ "sessions": 2,
+ "backedUp": 0,
+ "site": {
+  "t": 9960000,
+  "funding": 1470,
+  "dug": {
+   "-2": 18000000
+  },
+  "rooms": [
+   {
+    "id": "r1",
+    "type": "elevator",
+    "depth": 0,
+    "x": 2,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r2",
+    "type": "elevator",
+    "depth": -1,
+    "x": 2,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r3",
+    "type": "elevator",
+    "depth": -2,
+    "x": 2,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r4",
+    "type": "admin",
+    "depth": 0,
+    "x": 2,
+    "y": 1,
+    "done": 0
+   },
+   {
+    "id": "r5",
+    "type": "visitors",
+    "depth": 0,
+    "x": 1,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r6",
+    "type": "delivery",
+    "depth": 0,
+    "x": 3,
+    "y": 2,
+    "done": 0
+   },
+   {
+    "id": "r7",
+    "type": "corridor",
+    "depth": -1,
+    "x": 2,
+    "y": 3,
+    "done": 300000
+   },
+   {
+    "id": "r8",
+    "type": "lab",
+    "depth": -1,
+    "x": 3,
+    "y": 3,
+    "done": 3600000
+   },
+   {
+    "id": "r9",
+    "type": "corridor",
+    "depth": -1,
+    "x": 1,
+    "y": 2,
+    "done": 3900000
+   },
+   {
+    "id": "r10",
+    "type": "quarters",
+    "depth": -1,
+    "x": 2,
+    "y": 1,
+    "done": 5460000
+   },
+   {
+    "id": "r11",
+    "type": "dblock",
+    "depth": -1,
+    "x": 1,
+    "y": 1,
+    "done": 6360000
+   }
+  ],
+  "next": 12,
+  "research": 0,
+  "staff": [
+   {
+    "id": "s1",
+    "kind": "researcher",
+    "code": 3019,
+    "rank": 1,
+    "at": null,
+    "arrive": 9960000
+   },
+   {
+    "id": "s2",
+    "kind": "researcher",
+    "code": 3490,
+    "rank": 1,
+    "at": null,
+    "arrive": 13560000
+   },
+   {
+    "id": "s3",
+    "kind": "dclass",
+    "code": 5962,
+    "rank": 1,
+    "at": null,
+    "arrive": 9960000
+   }
+  ],
+  "held": [],
+  "tests": [],
+  "files": {},
+  "log": [],
+  "reqs": 1,
+  "sn": 4
+ },
+ "plan": null,
+ "flags": {}
+}

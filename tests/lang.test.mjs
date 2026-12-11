@@ -53,8 +53,8 @@ test('no straight double quotes in de.json, no trailing spaces', () => {
   for (const tr of [en, de]) for (const k in tr) assert.ok(!/\s$/.test(tr[k]), `${k}: ends with a space`);
 });
 // reasons are failed, returned, picked in a ternary or listed in an array; single letters are id prefixes
-test('every site and plan rule error has an err key', () => {
-  for (const f of ['site.js', 'plan.js']) {
+test('every site, plan and ops rule error has an err key', () => {
+  for (const f of ['site.js', 'plan.js', 'ops.js']) {
     const s = readFileSync(new URL(f, srcDir), 'utf8');
     for (const [, r] of s.matchAll(/(?:fail\(|return |\? |: |\[|, )'([a-z]{2,})'/g)) assert.ok('err' + r[0].toUpperCase() + r.slice(1) in en, `${f}: ${r}`);
   }

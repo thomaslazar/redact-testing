@@ -10,6 +10,7 @@ import { t } from './i18n.js';
 export const ERR = {
   level: () => t('errLevel'), zone: () => t('errZone'), bounds: () => t('errBounds'), taken: () => t('errTaken'), link: () => t('errLink'),
   funds: () => t('errFunds'), built: () => t('errBuilt'), dug: () => t('errDug'), fixed: () => t('errFixed'), missing: () => t('errMissing'), same: () => t('errSame'),
+  occupied: () => t('errOccupied'), beds: () => t('errBeds'), cap: () => t('errCap'), arriving: () => t('errArriving'), busy: () => t('errBusy'),
 };
 // short labels on the grid; the elevator is drawn as ▣
 const TAG = {
@@ -170,7 +171,7 @@ export function drawSite(root, ctx) {
     const d = ROOMS[r.type], o = doc.site.rooms.find(o => o.id === r.id), why = summary(doc.site, doc.plan).bad[r.id];
     const head = [el('h2', '', t(d.nameKey)), ...(why ? [el('p', 'reason', ERR[why]())] : [])];
     if (d.fixed) return sheet(...head);
-    sheet(...head, ...(o ? rushRow(o) : []), btn(t('planMove'), () => { close(); moving = r.id; body(); main.querySelector('.plan button')?.focus(); }), btn(t('planRemove'), onPlan((s, p) => planRemove(p, r.id))));
+    sheet(...head, ...(o ? rushRow(o) : []), btn(t('planMove'), () => { close(); moving = r.id; body(); main.querySelector('.plan button')?.focus(); }), btn(t('planRemove'), onPlan((s, p) => planRemove(s, p, r.id))));
   }
 
   const update = d => { doc = d; tick(); if (open(d.site, depth) !== shown) body(); else live.forEach(f => f()); sheetLive.forEach(f => f()); };

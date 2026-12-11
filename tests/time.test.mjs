@@ -4,7 +4,7 @@ import { newSite, place, built, roomAt } from '../src/site.js';
 import { CAP_MS, elapsed, catchUp } from '../src/time.js';
 
 const R = 1_700_000_000_000, M = 60000;
-const mk = () => ({ real: R, site: newSite(), keep: 'me' });
+const mk = () => ({ real: R, seed: 1, site: newSite(), keep: 'me' });
 
 test('applies real time', () => {
   const d = mk(), { doc, away } = catchUp(d, R + 90 * M);

@@ -1,7 +1,8 @@
 // Pure save document + save codes. No DOM, no storage.
 import { newSite, validSite } from './site.js';
 import { validPlan } from './plan.js';
-export const CURRENT = 2;
+import { validOps } from './ops.js';
+export const CURRENT = 3;
 const PREFIX = 'RD1.';
 const hex = n => (n >>> 0).toString(16).padStart(8, '0');
 
@@ -13,10 +14,13 @@ export const newSave = (rand, nowMs) => {
 const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const cnt = n => Number.isInteger(n) && n >= 0;
 export const validSave = d => obj(d) && d.v === CURRENT && /^[0-9a-f]{16}$/.test(d.id) && typeof d.created === 'string' && typeof d.saved === 'string'
-  && cnt(d.real) && cnt(d.seed) && cnt(d.sessions) && cnt(d.backedUp) && validSite(d.site) && (d.plan === null || validPlan(d.site, d.plan)) && obj(d.flags);
+  && cnt(d.real) && cnt(d.seed) && cnt(d.sessions) && cnt(d.backedUp) && validSite(d.site) && validOps(d.site) && (d.plan === null || validPlan(d.site, d.plan)) && obj(d.flags);
 
 // migrations use frozen literals, never live data (src/data/*); renaming a room id needs a migration
-export const MIGRATIONS = { 1: d => ({ ...d, v: 2, plan: null }) }; // from-version -> doc => doc at from-version + 1
+export const MIGRATIONS = {
+  1: d => ({ ...d, v: 2, plan: null }),
+  2: d => ({ ...d, v: 3, site: { ...d.site, research: 0, staff: [], held: [], tests: [], files: {}, log: [], reqs: 0, sn: 1 } }),
+}; // from-version -> doc => doc at from-version + 1
 
 export const migrate = d => {
   if (!obj(d) || !Number.isInteger(d.v) || d.v < 1) throw new Error('bad');

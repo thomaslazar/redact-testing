@@ -1,7 +1,7 @@
 // Plan rules: a draft layout edited freely, then confirmed as one change. Pure: never mutates a site or plan.
 // Plan rooms keep their site id (r<n>) or get a draft id (n<k>); the link rule and funding are checked only on confirm.
 import { GRID, DEPTHS, ROOMS } from './data/site.js';
-import { ZONES, tiles, covers, linked, open, built, refund } from './site.js';
+import { ZONES, tiles, covers, linked, open, built, refund, short, occupied } from './site.js';
 
 const MIN = 60000;
 const fail = reason => { throw new Error(reason) };
@@ -30,20 +30,22 @@ export function planAdd(site, plan, type, depth, x, y) {
 export function planMove(site, plan, id, depth, x, y) {
   const room = find(plan, id);
   if (ROOMS[room.type].fixed) fail('fixed');
+  if (occupied(site, id)) fail('occupied');
   const why = whyNotPut(site, plan, room.type, depth, x, y, id);
   if (why) fail(why);
   return { ...plan, rooms: plan.rooms.map(r => r === room ? { ...r, depth, x, y } : r) };
 }
 
-export function planRemove(plan, id) {
+export function planRemove(site, plan, id) {
   const room = find(plan, id);
   if (ROOMS[room.type].fixed) fail('fixed');
+  if (occupied(site, id)) fail('occupied');
   return { ...plan, rooms: plan.rooms.filter(r => r !== room) };
 }
 
 // Prices follow the site as it is now, so a room that finishes building while the draft is open gains a fee.
 export function summary(site, plan) {
-  const old = new Map(site.rooms.map(r => [r.id, r])), kept = new Set(plan.rooms.map(r => r.id));
+  const old = new Map(site.rooms.map(r => [r.id, r])), kept = new Map(plan.rooms.map(r => [r.id, r]));
   let cost = 0, fees = 0, refunds = 0;
   for (const r of plan.rooms) {
     const o = old.get(r.id), c = ROOMS[r.type].cost;
@@ -59,7 +61,10 @@ export function summary(site, plan) {
   }
   const same = plan.rooms.length === site.rooms.length && plan.rooms.every(r => old.has(r.id) && !moved(old.get(r.id), r));
   const reasons = Object.values(bad);
-  const why = same ? 'same' : ['level', 'zone', 'link'].find(w => reasons.includes(w)) ?? (site.funding < net ? 'funds' : null);
+  // held cells stay put; beds count only site rooms the draft keeps, never new draft rooms
+  const occ = site.held.some(h => !kept.has(h.room) || moved(old.get(h.room), kept.get(h.room)));
+  const lack = short(site, site.rooms.filter(o => kept.has(o.id)));
+  const why = same ? 'same' : ['level', 'zone', 'link'].find(w => reasons.includes(w)) ?? (occ ? 'occupied' : lack ? 'beds' : site.funding < net ? 'funds' : null);
   return { cost, fees, refunds, net, bad, why };
 }
 

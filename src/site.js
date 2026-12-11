@@ -1,5 +1,5 @@
 // Site rules: rooms, placement, building, rush, demolish, digging. Pure: never mutates a site.
-// Times are site-time ms; the UI passes elapsed time in through advance.
+// Times are site-time ms; ops.js advance moves the clock.
 import { GRID, DEPTHS, START_FUNDING, DIG, ROOMS, FIXED } from './data/site.js';
 
 const MIN = 60000;
@@ -9,6 +9,7 @@ export const ZONES = { all: () => true, surface: d => d === 0, under: d => d < 0
 export const newSite = () => ({
   t: 0, funding: START_FUNDING, dug: { '-2': null },
   rooms: FIXED.map((f, i) => ({ id: 'r' + (i + 1), ...f, done: 0 })), next: FIXED.length + 1,
+  research: 0, staff: [], held: [], tests: [], files: {}, log: [], reqs: 0, sn: 1,
 });
 
 export const open = (site, depth) => depth === 0 || depth === -1 || (depth === -2 && site.dug['-2'] !== null && site.dug['-2'] <= site.t);
@@ -59,11 +60,25 @@ export function rush(site, roomId) {
   return { ...site, funding: site.funding - cost, rooms: site.rooms.map(r => r === room ? { ...r, done: site.t } : r) };
 }
 
+// Beds of finished or relocating rooms (a relocating room keeps its beds); pending hires already hold theirs.
+export const beds = (site, rooms = site.rooms) => {
+  const b = { staff: 0, dclass: 0 };
+  for (const r of rooms) if (built(site, r) || r.moved) for (const k in ROOMS[r.type].beds) b[k] += ROOMS[r.type].beds[k];
+  return b;
+};
+export const short = (site, rooms) => {
+  const b = beds(site, rooms), n = k => site.staff.filter(s => s.kind === k).length;
+  return b.staff < n('researcher') || b.dclass < n('dclass');
+};
+export const occupied = (site, roomId) => site.held.some(h => h.room === roomId);
+
 export function whyNotRemove(site, roomId) {
   const room = get(site, roomId);
   if (ROOMS[room.type].fixed) return 'fixed';
+  if (occupied(site, roomId)) return 'occupied';
   const rest = site.rooms.filter(r => r !== room);
-  return linked(rest, room.depth).size === rest.filter(r => r.depth === room.depth).length ? null : 'link';
+  if (linked(rest, room.depth).size !== rest.filter(r => r.depth === room.depth).length) return 'link';
+  return short(site, rest) ? 'beds' : null;
 }
 
 export function remove(site, roomId) {
@@ -87,6 +102,7 @@ export function rushDig(site) {
   return { ...site, funding: site.funding - cost, dug: { ...site.dug, '-2': site.t } };
 }
 
+// plain clock, no events: ops.js advance is the real one
 export const advance = (site, ms) => ({ ...site, t: site.t + Math.max(0, ms) });
 
 const int = n => Number.isInteger(n);

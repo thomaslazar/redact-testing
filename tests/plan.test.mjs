@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newSite, place, advance, dig, built, rush, rushCost, roomAt } from '../src/site.js';
+import { hire } from '../src/ops.js';
 import { startPlan, whyNotPut, planAdd, planMove, planRemove, summary, applyPlan, validPlan } from '../src/plan.js';
 
 const M = 60000;
@@ -64,11 +65,11 @@ test('move an unbuilt lab is free and keeps its time', () => {
 
 test('remove refunds like demolish', () => {
   const a = withLab(), b = builtLab();
-  assert.equal(summary(a, planRemove(startPlan(a), 'r7')).refunds, 250);
-  const sum = summary(b, planRemove(startPlan(b), 'r7'));
+  assert.equal(summary(a, planRemove(a, startPlan(a), 'r7')).refunds, 250);
+  const sum = summary(b, planRemove(b, startPlan(b), 'r7'));
   assert.equal(sum.refunds, 125);
   assert.equal(sum.net, -125);
-  const t = applyPlan(b, planRemove(startPlan(b), 'r7'));
+  const t = applyPlan(b, planRemove(b, startPlan(b), 'r7'));
   assert.equal(t.funding, b.funding + 125);
   assert.equal(t.rooms.length, 6);
 });
@@ -76,10 +77,10 @@ test('remove refunds like demolish', () => {
 test('fixed rooms cannot be moved or removed', () => {
   const s = newSite(), p = startPlan(s);
   assert.throws(() => planMove(s, p, 'r1', 0, 0, 0), { message: 'fixed' });
-  assert.throws(() => planRemove(p, 'r1'), { message: 'fixed' });
+  assert.throws(() => planRemove(s, p, 'r1'), { message: 'fixed' });
   assert.throws(() => planAdd(s, p, 'elevator', -1, 0, 0), { message: 'fixed' });
   assert.throws(() => planMove(s, p, 'r99', -1, 0, 0), { message: 'missing' });
-  assert.throws(() => planRemove(p, 'r99'), { message: 'missing' });
+  assert.throws(() => planRemove(s, p, 'r99'), { message: 'missing' });
 });
 
 test('put reasons', () => {
@@ -112,7 +113,7 @@ test('pure', () => {
   let p = deepFreeze(startPlan(s));
   p = deepFreeze(planAdd(s, p, 'corridor', -1, 1, 2));
   p = deepFreeze(planMove(s, p, 'r7', -1, 3, 2));
-  p = deepFreeze(planRemove(p, 'n1'));
+  p = deepFreeze(planRemove(s, p, 'n1'));
   p = deepFreeze(planAdd(s, p, 'corridor', -1, 1, 2));
   whyNotPut(s, p, 'lab', -1, 0, 0);
   assert.equal(summary(s, p).why, null);
@@ -130,7 +131,7 @@ test('relocated room refunds half when removed, even mid-move', () => {
   const b = builtLab(), t = applyPlan(b, planMove(b, startPlan(b), 'r7', -1, 3, 2));
   assert.equal(roomAt(t, -1, 3, 2).moved, true);
   assert.ok(!built(t, roomAt(t, -1, 3, 2)));
-  const p = planRemove(startPlan(t), 'r7');
+  const p = planRemove(t, startPlan(t), 'r7');
   assert.equal(summary(t, p).refunds, 125);
   assert.equal(applyPlan(t, p).funding, t.funding + 125);
 });
@@ -139,4 +140,24 @@ test('validPlan refuses an existing id retyped', () => {
   const s = withLab(), p = startPlan(s);
   assert.ok(validPlan(s, p));
   assert.equal(validPlan(s, { ...p, rooms: p.rooms.map(r => r.id === 'r7' ? { ...r, type: 'corridor' } : r) }), false);
+});
+
+test('a draft dropping beds below need does not confirm; moving the bed room or adding new beds is no help', () => {
+  const s = hire(advance(place(newSite(), 'quarters', -1, 2, 3), 30 * M), 1);   // r7, one hire on the way
+  const p = planRemove(s, startPlan(s), 'r7');
+  assert.equal(summary(s, p).why, 'beds');
+  assert.throws(() => applyPlan(s, p), { message: 'beds' });
+  assert.equal(summary(s, planAdd(s, p, 'quarters', -1, 2, 3)).why, 'beds');
+  assert.equal(summary(s, planMove(s, startPlan(s), 'r7', -1, 3, 2)).why, null);
+});
+
+test('held cells cannot be moved or removed in a draft', () => {
+  const c = place(newSite(), 'cellSafe', -1, 2, 3), s = { ...c, held: [{ anomaly: 'scp999', room: 'r7' }] }, p = startPlan(s);
+  assert.throws(() => planMove(s, p, 'r7', -1, 3, 2), { message: 'occupied' });
+  assert.throws(() => planRemove(s, p, 'r7'), { message: 'occupied' });
+  // a draft made before the anomaly arrived
+  for (const d of [planRemove(c, p, 'r7'), planMove(c, p, 'r7', -1, 3, 2)]) {
+    assert.equal(summary(s, d).why, 'occupied');
+    assert.throws(() => applyPlan(s, d), { message: 'occupied' });
+  }
 });

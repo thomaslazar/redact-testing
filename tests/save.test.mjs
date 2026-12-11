@@ -4,15 +4,17 @@ import { readFileSync } from 'node:fs';
 import { CURRENT, newSave, validSave, migrate, startSession, markBackedUp, needsBackup, encodeCode, decodeCode } from '../src/save.js';
 import { validPlan, startPlan } from '../src/plan.js';
 import { built, roomAt, minsLeft, digMinsLeft } from '../src/site.js';
+import { present, beds } from '../src/ops.js';
 
 const rand = () => [1, 2, 3];
 const now = Date.UTC(2026, 11, 11, 12);
 const doc = () => newSave(rand, now);
+const ops0 = { research: 0, staff: [], held: [], tests: [], files: {}, log: [], reqs: 0, sn: 1 };
 const f = n => JSON.parse(readFileSync(new URL(`./fixtures/saves/${n}.json`, import.meta.url)));
 
 test('newSave shape', () => {
   const d = doc();
-  assert.equal(CURRENT, 2);
+  assert.equal(CURRENT, 3);
   assert.deepEqual(Object.keys(d), ['v', 'id', 'created', 'saved', 'real', 'seed', 'sessions', 'backedUp', 'site', 'plan', 'flags']);
   assert.equal(d.real, now); assert.equal(d.created, '2026-12-11T12:00:00.000Z'); assert.equal(d.seed, 3);
   assert.match(d.id, /^[0-9a-f]{16}$/);
@@ -21,7 +23,7 @@ test('newSave shape', () => {
 
 test('validSave rejects bad docs', () => {
   const d = doc(), { id, ...noId } = d;
-  for (const bad of [null, noId, { ...d, v: 3 }, { ...d, plan: 5 }, { ...d, sessions: -1 }, { ...d, site: null }, { ...d, real: -1 }, { ...d, real: 1.5 }, { ...d, real: NaN }, { ...d, real: undefined }, { ...d, flags: [] }])
+  for (const bad of [null, noId, { ...d, v: 4 }, { ...d, v: 2 }, { ...d, plan: 5 }, { ...d, sessions: -1 }, { ...d, site: null }, { ...d, real: -1 }, { ...d, real: 1.5 }, { ...d, real: NaN }, { ...d, real: undefined }, { ...d, flags: [] }])
     assert.equal(validSave(bad), false);
 });
 
@@ -31,12 +33,12 @@ test('v1 fixture: a built lab, a corridor in progress, -2 being dug; unchanged b
   assert.ok(!built(s, roomAt(s, -1, 1, 2)) && minsLeft(s, roomAt(s, -1, 1, 2)) > 0);
   assert.ok(digMinsLeft(s) > 0);
   const m = migrate(f('v1'));
-  assert.equal(m.v, 2); assert.equal(m.plan, null);
-  assert.deepEqual(m, { ...d, v: 2, plan: null });
+  assert.equal(m.v, 3); assert.equal(m.plan, null);
+  assert.deepEqual(m, { ...d, v: 3, plan: null, site: { ...s, ...ops0 } });
 });
 
 test('migrate newer throws, garbage is bad', () => {
-  assert.throws(() => migrate({ ...doc(), v: 3 }), { message: 'newer' });
+  assert.throws(() => migrate({ ...doc(), v: 4 }), { message: 'newer' });
   assert.throws(() => migrate({ ...doc(), site: { t: -1 } }), { message: 'bad' });
 });
 
@@ -48,7 +50,7 @@ test('backup reminder', () => {
 });
 
 test('code roundtrip', async () => {
-  for (const d of [doc(), f('v2'), { ...doc(), plan: startPlan(doc().site) }]) {
+  for (const d of [doc(), f('v3'), { ...doc(), plan: startPlan(doc().site) }]) {
     const c = await encodeCode(d);
     assert.ok(c.startsWith('RD1.'));
     assert.deepEqual(await decodeCode(c), d);
@@ -60,14 +62,29 @@ test('decodeCode errors', async () => {
   await assert.rejects(decodeCode('hello'), { message: 'bad' });
   await assert.rejects(decodeCode('FR1.abc'), { message: 'bad' });
   await assert.rejects(decodeCode('RD1.@@@'), { message: 'bad' });
-  await assert.rejects(decodeCode(await encodeCode({ ...doc(), v: 3 })), { message: 'newer' });
+  await assert.rejects(decodeCode(await encodeCode({ ...doc(), v: 4 })), { message: 'newer' });
 });
 
-test('v2 fixture: a draft moving the lab and adding a corridor loads', () => {
-  const d = f('v2');
+test('v2 fixture: a draft moving the lab and adding a corridor migrates to v3', () => {
+  const d = f('v2'), m = migrate(f('v2'));
+  assert.deepEqual(m, { ...d, v: 3, site: { ...d.site, ...ops0 } });
+  assert.equal(m.plan.rooms.find(r => r.id === 'r8').y, 4);
+});
+
+test('v3 fixture: quarters, a D-block, an arrived and a pending researcher, one D-class; loads unchanged', () => {
+  const d = f('v3');
   assert.ok(validSave(d));
-  assert.deepEqual(migrate(f('v2')), d);
-  assert.equal(d.plan.rooms.find(r => r.id === 'r8').y, 4);
+  assert.deepEqual(migrate(f('v3')), d);
+  assert.deepEqual(d.site.staff.map(s => [s.id, s.kind, present(d.site, s)]), [['s1', 'researcher', true], ['s2', 'researcher', false], ['s3', 'dclass', true]]);
+  assert.deepEqual(beds(d.site), { staff: 4, dclass: 6 });
+});
+
+test('validSave refuses bad staff and never throws', () => {
+  const d = f('v3'), site = o => ({ ...d, site: { ...d.site, ...o } }), staff = (i, o) => site({ staff: d.site.staff.map((s, j) => j === i ? { ...s, ...o } : s) });
+  for (const bad of [staff(0, { at: 'scp999' }), staff(0, { id: 's4' }), staff(0, { id: 's2' }), staff(0, { kind: 'guard' }), staff(0, { code: 999 }), staff(2, { at: 'scp999' }),
+    staff(0, { arrive: -1 }), site({ reqs: -1 }), site({ research: 1.5 }), site({ sn: 0 }), site({ staff: 'x' }), site({ staff: [null] }), site({ held: 'x' }), site({ files: [] }),
+    site({ files: { scp999: { read: 'x' } } }), site({ log: [{ t: 0 }] }), site({ log: null }), site({ tests: [{ anomaly: 'scp999', test: 'nope' }] }), site({ held: [{ anomaly: 'x', room: 'r7' }] })])
+    assert.equal(validSave(bad), false);
 });
 
 test('save validation accepts moved: true only', () => {
