@@ -1,0 +1,78 @@
+// Plan rules: a draft layout edited freely, then confirmed as one change. Pure: never mutates a site or plan.
+// Plan rooms keep their site id (r<n>) or get a draft id (n<k>); the link rule and funding are checked only on confirm.
+import { GRID, DEPTHS, ROOMS } from './data/site.js';
+import { ZONES, tiles, covers, linked, open, built } from './site.js';
+
+const MIN = 60000;
+const fail = reason => { throw new Error(reason) };
+const moved = (a, b) => a.depth !== b.depth || a.x !== b.x || a.y !== b.y;
+const find = (plan, id) => plan.rooms.find(r => r.id === id) ?? fail('missing');
+
+export const startPlan = site => ({ rooms: site.rooms.map(({ id, type, depth, x, y }) => ({ id, type, depth, x, y })), next: 1 });
+
+export function whyNotPut(site, plan, type, depth, x, y, ignoreId = null) {
+  const def = ROOMS[type];
+  if (def.fixed) return 'fixed';
+  if (!DEPTHS.includes(depth) || !open(site, depth)) return 'level';
+  if (!ZONES[def.zone](depth)) return 'zone';
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x + def.w > GRID.w || y + def.h > GRID.h) return 'bounds';
+  const spots = tiles({ type, x, y });
+  if (plan.rooms.some(r => r.id !== ignoreId && r.depth === depth && spots.some(([tx, ty]) => covers(r, tx, ty)))) return 'taken';
+  return null;
+}
+
+export function planAdd(site, plan, type, depth, x, y) {
+  const why = whyNotPut(site, plan, type, depth, x, y);
+  if (why) fail(why);
+  return { rooms: [...plan.rooms, { id: 'n' + plan.next, type, depth, x, y }], next: plan.next + 1 };
+}
+
+export function planMove(site, plan, id, depth, x, y) {
+  const room = find(plan, id);
+  if (ROOMS[room.type].fixed) fail('fixed');
+  const why = whyNotPut(site, plan, room.type, depth, x, y, id);
+  if (why) fail(why);
+  return { ...plan, rooms: plan.rooms.map(r => r === room ? { ...r, depth, x, y } : r) };
+}
+
+export function planRemove(plan, id) {
+  const room = find(plan, id);
+  if (ROOMS[room.type].fixed) fail('fixed');
+  return { ...plan, rooms: plan.rooms.filter(r => r !== room) };
+}
+
+// Prices follow the site as it is now, so a room that finishes building while the draft is open gains a fee.
+export function summary(site, plan) {
+  const old = new Map(site.rooms.map(r => [r.id, r])), kept = new Set(plan.rooms.map(r => r.id));
+  let cost = 0, fees = 0, refunds = 0;
+  for (const r of plan.rooms) {
+    const o = old.get(r.id), c = ROOMS[r.type].cost;
+    if (!o) cost += c;
+    else if (moved(o, r) && built(site, o)) fees += Math.ceil(c / 4);
+  }
+  for (const o of site.rooms) if (!kept.has(o.id)) { const c = ROOMS[o.type].cost; refunds += built(site, o) ? Math.floor(c / 2) : c }
+  const net = cost + fees - refunds, links = new Map(DEPTHS.map(d => [d, linked(plan.rooms, d)])), bad = {};
+  for (const r of plan.rooms) {
+    if (ROOMS[r.type].fixed) continue;   // fixed rooms never move; the -2 elevator stands before the level is dug
+    const why = !open(site, r.depth) ? 'level' : !ZONES[ROOMS[r.type].zone](r.depth) ? 'zone' : !links.get(r.depth)?.has(r) ? 'link' : null;
+    if (why) bad[r.id] = why;
+  }
+  const same = plan.rooms.length === site.rooms.length && plan.rooms.every(r => old.has(r.id) && !moved(old.get(r.id), r));
+  const reasons = Object.values(bad);
+  const why = same ? 'same' : ['level', 'zone', 'link'].find(w => reasons.includes(w)) ?? (site.funding < net ? 'funds' : null);
+  return { cost, fees, refunds, net, bad, why };
+}
+
+export function applyPlan(site, plan) {
+  const { net, why } = summary(site, plan);
+  if (why) fail(why);
+  const old = new Map(site.rooms.map(r => [r.id, r]));
+  let next = site.next;
+  const rooms = plan.rooms.map(r => {
+    const o = old.get(r.id), { mins } = ROOMS[r.type];
+    if (!o) return { ...r, id: 'r' + next++, done: site.t + mins * MIN };
+    if (!moved(o, r)) return o;
+    return { ...o, depth: r.depth, x: r.x, y: r.y, done: built(site, o) ? site.t + Math.ceil(mins / 4) * MIN : o.done };
+  });
+  return { ...site, funding: site.funding - net, next, rooms };
+}

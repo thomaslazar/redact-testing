@@ -4,7 +4,7 @@ import { GRID, DEPTHS, START_FUNDING, DIG, ROOMS, FIXED } from './data/site.js';
 
 const MIN = 60000;
 const fail = reason => { throw new Error(reason) };
-const ZONES = { all: () => true, surface: d => d === 0, under: d => d < 0, deep: d => d === -2 };
+export const ZONES = { all: () => true, surface: d => d === 0, under: d => d < 0, deep: d => d === -2 };
 
 export const newSite = () => ({
   t: 0, funding: START_FUNDING, dug: { '-2': null },
@@ -14,13 +14,13 @@ export const newSite = () => ({
 export const open = (site, depth) => depth === 0 || depth === -1 || (depth === -2 && site.dug['-2'] !== null && site.dug['-2'] <= site.t);
 export const built = (site, room) => room.done <= site.t;
 
-const tiles = r => { const { w, h } = ROOMS[r.type], out = []; for (let dx = 0; dx < w; dx++) for (let dy = 0; dy < h; dy++) out.push([r.x + dx, r.y + dy]); return out };
-const covers = (r, x, y) => x >= r.x && y >= r.y && x < r.x + ROOMS[r.type].w && y < r.y + ROOMS[r.type].h;
+export const tiles = r => { const { w, h } = ROOMS[r.type], out = []; for (let dx = 0; dx < w; dx++) for (let dy = 0; dy < h; dy++) out.push([r.x + dx, r.y + dy]); return out };
+export const covers = (r, x, y) => x >= r.x && y >= r.y && x < r.x + ROOMS[r.type].w && y < r.y + ROOMS[r.type].h;
 export const roomAt = (site, depth, x, y) => site.rooms.find(r => r.depth === depth && covers(r, x, y)) ?? null;
-const touches = (a, b) => tiles(a).some(([x, y]) => covers(b, x + 1, y) || covers(b, x - 1, y) || covers(b, x, y + 1) || covers(b, x, y - 1));
+export const touches = (a, b) => tiles(a).some(([x, y]) => covers(b, x + 1, y) || covers(b, x - 1, y) || covers(b, x, y + 1) || covers(b, x, y - 1));
 
 // Flood fill from the depth's elevator; returns the set of connected rooms.
-const linked = (rooms, depth) => {
+export const linked = (rooms, depth) => {
   const on = rooms.filter(r => r.depth === depth), seen = new Set(on.filter(r => r.type === 'elevator'));
   for (const r of seen) for (const o of on) if (!seen.has(o) && touches(r, o)) seen.add(o);   // a Set iterates items added during the loop
   return seen;
