@@ -1,0 +1,23 @@
+{
+  "scp999Name": "SCP-999",
+  "scp999Class": "Safe",
+  "scp999Credit": "Based on “SCP-999” by ProfSnider, https://scpwiki.com/scp-999, SCP Wiki, CC BY-SA 3.0.",
+  "scp999SecIntro": "Item #: SCP-999. Object class: Safe. SCP-999 is kept in a standard containment cell with a bed, soft furnishings and a supply of sweets. Personnel are encouraged to visit. Access requests are rarely denied.",
+  "scp999SecDescription": "SCP-999 is an orange, gelatinous mass of slime, about 54 kg and roughly the size of a large cushion. Its consistency is that of a thick, warm gel. It moves by sliding and can stretch to reach objects or people.",
+  "scp999SecAppearance": "Under observation SCP-999 is slow, soft and unremarkable. It slides toward any person who enters the cell and wobbles in a manner staff describe as eager. It shows no aggression at any time and no visible sense organs.",
+  "scp999SecEffects": "Contact causes euphoria, laughter and a lasting lift in mood. Subjects report feeling safe and calm. The effect fades within hours and no lasting harm has been found. Some subjects request more contact.",
+  "scp999SecDiet": "SCP-999 eats sweets and sugary foods, and shows a clear preference for candy. It refuses meat and savoury food. It does not appear to need food to survive.",
+  "scp999SecTemperament": "SCP-999 avoids hostility and seeks out people who are distressed, which it tries to comfort. It has stayed calm through every disturbance logged so far. Staff note that it appears to dislike being alone.",
+  "scp999TestObserve": "Observation",
+  "scp999TestContact": "Contact",
+  "scp999TestFeeding": "Feeding",
+  "scp999TestAgitation": "Agitation",
+  "scp999LogObserveA": "Thirty minutes of observation. SCP-999 slid around the cell and bounced twice. Nothing else to report.",
+  "scp999LogObserveB": "SCP-999 spent the session asleep on the cushion. The researcher recorded a mood improvement, and was reminded that this is not an approved endpoint.",
+  "scp999LogContactA": "The D-class touched SCP-999 and began to laugh. Laughter continued for ten minutes. Subject reported feeling very well.",
+  "scp999LogContactB": "The D-class sat with SCP-999 for the full hour. Afterwards the D-class asked to be reassigned to this cell. The request was noted.",
+  "scp999LogFeedingA": "SCP-999 ate sweets offered in a bowl and ignored the meat. The bowl was cleaned, and so was the floor.",
+  "scp999LogFeedingB": "Given a choice between sweets and meat, SCP-999 slid to the sweets at once. The meat was left untouched.",
+  "scp999LogAgitationA": "The D-class shouted and kicked the wall. SCP-999 moved close and stayed calm, and the D-class stopped after a few minutes.",
+  "scp999LogAgitationB": "The D-class refused to leave the cell at the end of the test and had to be reassigned off-site."
+}

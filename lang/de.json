@@ -43,7 +43,7 @@
   "licensesTitle": "Lizenzen",
   "licenseCode": "Code: PolyForm Noncommercial 1.0.0.",
   "licenseFonts": "Schriften: SIL Open Font License (OFL).",
-  "licenseScp": "SCP-Material: Nachweise folgen.",
+  "licenseScp": "SCP-Material: CC BY-SA 3.0, siehe Nachweise.",
   "siteFunding": "Budget {n}",
   "siteClock": "Tag {day} · {time}",
   "errLevel": "Diese Ebene ist nicht offen.",
@@ -127,5 +127,7 @@
   "planMoveHint": "Tippe auf den neuen Platz.",
   "tilePlanned": "geplant",
   "tileMoved": "verlegt",
-  "tileRemoved": "{name}, wird entfernt"
+  "tileRemoved": "{name}, wird entfernt",
+  "credits": "Nachweise",
+  "creditsIntro": "Alle Nachweise und die Lizenz der SCP-Texte stehen in scp/CREDITS.md und scp/LICENSE.md."
 }

@@ -41,6 +41,6 @@ this project's; other games of the same author use 8000, 8080, 8081 and 8082.
 ## Licenses
 
 - Code: PolyForm Noncommercial 1.0.0 (`LICENSE.md`).
-- Text adapted from the SCP Wiki will live in `scp/` under CC BY-SA 3.0 with its own license
-  file and a credit for each article and author. None is included yet.
+- Text adapted from the SCP Wiki lives in `scp/` under CC BY-SA 3.0 with its own license
+  file (`scp/LICENSE.md`) and a credit for each article and author (`scp/CREDITS.md`).
 - Fonts: IBM Plex Mono, SIL Open Font License (shipped with the fonts).

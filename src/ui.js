@@ -141,8 +141,9 @@ function settings() {
     ...(cur.error ? [] : [btn(t('importFile'), () => file.click()), file, btn(t('pasteCode'), () => pasteBox())]),
     ...(!cur.error && (d || cur.newer || cur.broken) ? [btn(t('deleteSave'), () => confirmBox(t('deleteAsk'), t('delete'), async () => { await wipe(store); await reload(); stale = 'save'; settings(); }))] : []),
     el('h2', t('licensesTitle')), para(t('licenseCode'), 'hud'), para(t('licenseFonts'), 'hud'), para(t('licenseScp'), 'hud'),
-    btn(t('back'), leave)]);
+    btn(t('credits'), credits), btn(t('back'), leave)]);
 }
+const credits = () => show('settings', [el('h2', t('credits')), para(t('scp999Credit'), 'hud'), para(t('creditsIntro'), 'hud'), btn(t('back'), settings)]);
 const labels = () => { $('title').textContent = t('title'); Object.assign($('gear'), { title: t('settings'), ariaLabel: t('settings') }); };
 
 // Off github.io: no service worker, drop old caches of this channel so edits show up.

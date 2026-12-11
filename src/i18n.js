@@ -20,9 +20,11 @@ export async function loadLang(code) {
   LANGS = await getJSON('lang/languages.json');
   const lang = pick(code);
   EN = await getJSON('lang/en.json');
-  let own = {}, used = 'en';
-  if (lang !== 'en') try { own = await getJSON(`lang/${lang}.json`); used = lang; } catch {}   // falls back to English
-  T = { ...EN, ...own };
+  const scpEn = await getJSON('scp/lang/en.json');
+  EN = { ...EN, ...scpEn };   // so t() falls back to English for SCP keys too
+  let own = {}, scpOwn = {}, used = 'en';
+  if (lang !== 'en') try { own = await getJSON(`lang/${lang}.json`); used = lang; scpOwn = await getJSON(`scp/lang/${lang}.json`); } catch {}   // falls back to English, per key
+  T = { ...EN, ...own, ...scpOwn };
   document.documentElement.lang = used;
   return used;
 }

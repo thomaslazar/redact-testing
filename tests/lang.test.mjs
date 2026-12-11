@@ -34,7 +34,7 @@ for (const k of roomKeys) used.add(k);
 const quoted = new Set([...roomKeys, ...src.flatMap(({ s }) => [...s.matchAll(/['"`]([a-zA-Z0-9]+)['"`]/g)].map(m => m[1]))]);
 
 test('every key used in src/ exists in en.json', () => {
-  for (const k of used) assert.ok(k in en, `${k} missing from en.json`);
+  for (const k of used) assert.ok(k in en || k in scpEn, `${k} missing from en.json`);
 });
 test('every en.json key is quoted somewhere in src/', () => {
   for (const k in en) assert.ok(quoted.has(k), `${k} unused`);
@@ -58,4 +58,27 @@ test('every site and plan rule error has an err key', () => {
     const s = readFileSync(new URL(f, srcDir), 'utf8');
     for (const [, r] of s.matchAll(/(?:fail\(|return |\? |: |\[|, )'([a-z]{2,})'/g)) assert.ok('err' + r[0].toUpperCase() + r.slice(1) in en, `${f}: ${r}`);
   }
+});
+
+// SCP-derived text lives in scp/lang/ (CC BY-SA) and is merged over the main table at load.
+const readScp = f => JSON.parse(readFileSync(new URL(`../scp/lang/${f}`, import.meta.url), 'utf8'));
+const scpEn = readScp('en.json'), scpDe = readScp('de.json');
+test('scp/lang en and de have the same keys and placeholders', () => {
+  assert.deepEqual(Object.keys(scpDe).sort(), Object.keys(scpEn).sort());
+  for (const k in scpEn) assert.deepEqual(holes(scpDe[k]), holes(scpEn[k]), k);
+});
+test('scp/lang copy rules, and no key shared with lang/en.json', () => {
+  for (const [code, tr] of [['en', scpEn], ['de', scpDe]]) for (const k in tr) {
+    assert.ok(tr[k].trim() && !/\s$/.test(tr[k]), `${code} ${k}: empty or trailing space`);
+    assert.ok(!tr[k].includes('—'), `${code} ${k}: no em-dashes`);
+    assert.ok(!/[a-z]'[a-z]/i.test(tr[k]), `${code} ${k}: typographic apostrophes`);
+    if (code === 'de') assert.ok(!tr[k].includes('"'), `${k}: use „…“ in German`);
+  }
+  for (const k in scpEn) assert.ok(!(k in en), `${k} is in both lang/ and scp/lang/`);
+});
+// Task 3 turns the next two checks on when it adds src/data/anomalies.js
+const anomalies = src.find(({ f }) => f.pathname.endsWith('/data/anomalies.js'));
+test('every scp key is used in src/, and every scp999 key in anomalies.js exists', { skip: !anomalies && 'src/data/anomalies.js not written yet' }, () => {
+  for (const k in scpEn) assert.ok(quoted.has(k), `${k} unused`);
+  for (const [k] of anomalies.s.matchAll(/scp999\w+/g)) assert.ok(k in scpEn, `${k} missing`);
 });
