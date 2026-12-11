@@ -149,3 +149,13 @@ test('validSite rejects bad shapes', () => {
   for (const x of [null, 1, {}, { ...newSite(), t: -1 }, { ...newSite(), rooms: [{ id: 'r1' }] }, { ...newSite(), dug: {} }, { ...newSite(), rooms: [{ ...newSite().rooms[0], type: 'pool' }] }])
     assert.equal(validSite(x), false);
 });
+
+test('validSite refuses corrupted or hand-edited sites', () => {
+  const g = newSite(), r0 = g.rooms[0], bad = o => validSite({ ...g, ...o }), room = o => bad({ rooms: [{ ...r0, ...o }, ...g.rooms.slice(1)] });
+  assert.ok(validSite(g));
+  for (const x of [bad({ t: 1.5 }), bad({ t: Infinity }), bad({ t: NaN }), bad({ funding: 1.5 }), bad({ funding: Infinity }), bad({ funding: '5' }),
+    bad({ dug: { '-2': -1 } }), bad({ dug: { '-2': 1.5 } }), bad({ dug: { '-2': NaN } }), bad({ next: 1 }),
+    bad({ rooms: [...g.rooms, g.rooms[0]] }), room({ id: 'x1' }), room({ id: 'r01x' }), room({ id: 'r999' }), room({ depth: 1 }), room({ type: 'pool' }),
+    room({ x: -1 }), room({ x: 6 }), room({ y: 6 }), room({ y: 1.5 }), room({ done: -1 }), room({ done: 1.5 }), room({ done: NaN })])
+    assert.equal(x, false);
+});

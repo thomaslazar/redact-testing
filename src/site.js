@@ -87,9 +87,10 @@ export function rushDig(site) {
 
 export const advance = (site, ms) => ({ ...site, t: site.t + Math.max(0, ms) });
 
-const num = n => typeof n === 'number' && Number.isFinite(n);
 const int = n => Number.isInteger(n);
-export const validSite = s => !!s && typeof s === 'object' && num(s.t) && s.t >= 0 && num(s.funding) && int(s.next)
-  && !!s.dug && typeof s.dug === 'object' && (s.dug['-2'] === null || num(s.dug['-2']))
-  && Array.isArray(s.rooms) && s.rooms.every(r => !!r && typeof r.id === 'string' && Object.hasOwn(ROOMS, r.type)
-    && DEPTHS.includes(r.depth) && int(r.x) && int(r.y) && num(r.done));
+const cnt = n => int(n) && n >= 0;
+export const validSite = s => !!s && typeof s === 'object' && cnt(s.t) && int(s.funding) && int(s.next)
+  && !!s.dug && typeof s.dug === 'object' && (s.dug['-2'] === null || cnt(s.dug['-2']))
+  && Array.isArray(s.rooms) && new Set(s.rooms.map(r => r?.id)).size === s.rooms.length
+  && s.rooms.every(r => !!r && /^r\d+$/.test(r.id) && +r.id.slice(1) < s.next && Object.hasOwn(ROOMS, r.type)
+    && DEPTHS.includes(r.depth) && int(r.x) && int(r.y) && r.x >= 0 && r.y >= 0 && r.x < GRID.w && r.y < GRID.h && cnt(r.done));
