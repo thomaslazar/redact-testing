@@ -5,7 +5,8 @@ decision changes. The full reasoning is in
 `superpowers/specs/2026-12-11-first-version-design.md` (the spec). Lines marked *(call)*
 there were proposed by the agent and not objected to.
 
-Status: milestone 1 (site building) is built on `feat/m1-site`. Everything else below is
+Status: milestone 1 (site building) and plan mode are built and merged into `master`.
+Everything else below is
 designed and not built yet. Each section says which. Numbers are first guesses, to be tuned
 by play.
 
@@ -50,7 +51,8 @@ milestones below.
 
 ## Milestones (spec section 16)
 
-1. **M1, built:** shell, save layer, an empty site with building, real-time clock.
+1. **M1, built:** shell, save layer, an empty site with building, real-time clock. Plan mode
+   and the level dropdown were added on top.
 2. Not built: SCP-999 with staff, routine study and tests; funding income.
 3. Not built: incidents, time away report (the site report).
 4. Not built: SCP-049 and SCP-106 with breach cards.
@@ -77,7 +79,7 @@ Built (M1).
 
 ### Plan mode
 
-Built (`feat/plan-mode`). Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
+Built. Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
 
 - A Plan button next to the level picker opens a draft: a copy of the layout, kept in the save
   until confirmed or discarded. Levels can be switched while planning.

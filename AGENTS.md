@@ -11,20 +11,13 @@ This file holds development facts only: commands, files, conventions, rules. Gam
 architecture go in dedicated files under `docs/`.
 
 Read before changing behaviour:
-- `docs/game-design.md` (rules, numbers, what is built per milestone), `docs/architecture.md`
-  (files, channels, save schema, time model) and the spec under `docs/superpowers/specs/`.
+- `docs/game-design.md` (rules, numbers, and the build status: what is built so far),
+  `docs/architecture.md` (files, channels, save schema, time model) and the spec under
+  `docs/superpowers/specs/`.
+- Build status goes in `docs/game-design.md`, never in this file.
 - `CONTRIBUTING.md`: code, copy and commit conventions. Follow them.
 - `tmp/HANDOVER.md` (gitignored) is the original naming-session brief; its content now lives
   in the docs above.
-
-## Status
-
-Milestone 1 (site building) is built on `feat/m1-site`: shell, save layer, a three-level site
-with rush, demolish and excavate, a real-time clock capped at 24 h away, and two channels
-(release `redact`, testing `redact-testing`). Not built yet, in order: SCP-999 with staff and
-tests (funding income), incidents and the site report, SCP-049 and SCP-106 with breach cards.
-See `docs/game-design.md`. Release `master` is pushed only on the owner's go-ahead; the testing
-repo takes the work branch freely during a plan.
 
 ## Stack (same as the siblings)
 
