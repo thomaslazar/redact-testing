@@ -8,7 +8,7 @@ if (!dir) { console.error('usage: node tools/mark-testing.mjs <siteDir>'); proce
 
 const edits = {
   'src/channel.js': [["export const CHANNEL = 'release';", "export const CHANNEL = 'testing';"]],
-  'sw.js': [["const CACHE_PREFIX = 'redact-';", "const CACHE_PREFIX = 'redact-test-';"]],
+  'sw.js': [["const CACHE_PREFIX = 'redact-';", "const CACHE_PREFIX = 'redact-test-';"], ["'icons/icon-", "'icons/testing/icon-"], ["'icons/apple-touch-icon.png'", "'icons/testing/apple-touch-icon.png'"]],
   'manifest.webmanifest': [
     ['"name": "Redact"', '"name": "Redact Testing"'],
     ['"short_name": "Redact"', '"short_name": "Redact Testing"'],

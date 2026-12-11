@@ -21,6 +21,10 @@ test('mark-testing builds the testing channel, idempotently, leaving the repo al
     const once = snap(d);
     assert.equal(read(d, 'src/channel.js').split('\n')[0], "export const CHANNEL = 'testing';");
     assert.match(read(d, 'sw.js'), /^const CACHE_PREFIX = 'redact-test-';/m);
+    const sw = read(d, 'sw.js'), icons = sw.match(/'icons\/[^']+'/g);
+    assert.equal(icons.length, 4);
+    for (const i of icons) assert.match(i, /^'icons\/testing\//);
+    assert.ok(read(root, 'sw.js').includes("'icons/icon-192.png'"));
     const m = JSON.parse(read(d, 'manifest.webmanifest'));
     assert.equal(m.name, 'Redact Testing');
     assert.equal(m.short_name, 'Redact Testing');
