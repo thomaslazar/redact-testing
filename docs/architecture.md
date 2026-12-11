@@ -7,7 +7,18 @@ How the code is organised. Keep it in step with the code. Game rules and numbers
 
 Rule modules are pure: no DOM, no storage, no clock. The UI passes `now` in, renders, animates
 and saves. Randomness is seeded through `src/rng.js` (no `Math.random` in `src/`). Content is
-data in `src/data/`, and all visible text is in `lang/` (data refers to text by key).
+data in `src/data/`, and all visible text is in `lang/` (data refers to text by key), except
+text adapted from the SCP Wiki, which is in `scp/lang/`.
+
+## SCP text and the language merge
+
+`scp/` holds everything taken or adapted from the SCP Wiki, under CC BY-SA 3.0:
+`scp/LICENSE.md`, `scp/CREDITS.md` (one credit per article) and `scp/lang/en.json`,
+`scp/lang/de.json` (anomaly names, classes, file sections, test names and logs). The rest of
+the code base stays PolyForm Noncommercial. `loadLang` in `src/i18n.js` merges, later wins:
+`lang/en.json`, `scp/lang/en.json` (together the English fallback), then `lang/<code>.json`,
+then `scp/lang/<code>.json`. A key may live in only one of the two folders; the lang test
+checks both, and that every scp key is used.
 
 ## Files
 
@@ -20,6 +31,9 @@ data in `src/data/`, and all visible text is in `lang/` (data refers to text by 
 | `src/data/site.js` | grid, depths, start funding, dig, room definitions, fixed rooms |
 | `src/site.js` | pure site rules: placement, connection, build, rush, demolish, dig, validation |
 | `src/plan.js` | pure plan mode rules: draft edits, summary, confirm (`applyPlan`), `validPlan` |
+| `src/data/ops.js` | staff (hire, salary, arrival), staff cap, D-class batch and requisition prices |
+| `src/data/anomalies.js` | anomaly table: class, cell, allowance, fee, study, file sections, tests and outcomes (append only: indexes seed outcomes) |
+| `src/ops.js` | pure operations rules: hire, requisition, assign, payday, intake and transfer, tests, file reading, `advance`, `validOps` |
 | `src/time.js` | `elapsed` and `catchUp`: the 24-hour cap and clock-jump rule |
 | `src/save.js` | save document, `validSave`, `migrate`, save codes, backup counter |
 | `src/store.js` | `IdbStore` and `MemoryStore`, `loadSave`, `commit` with `.prev`, `wipe` |
@@ -28,7 +42,9 @@ data in `src/data/`, and all visible text is in `lang/` (data refers to text by 
 | `src/platform.js` | install state, persistent storage, share and download files |
 | `src/rng.js` | seeded PRNG |
 | `src/ui.js` | shell: title, settings, install warning, saves, tick loop |
-| `src/siteview.js` | renders the site grid and its actions, and plan mode (draft grid, summary bar) |
+| `src/siteview.js` | renders the HUD, the site grid and its actions, plan mode (draft grid, summary bar), and the one bottom sheet; exports small DOM and time helpers |
+| `src/opsview.js` | operations sheets through siteview's sheet: administration, visitor entrance, delivery bay, a held cell, the file |
+| `scp/` | CC BY-SA 3.0 SCP text: `LICENSE.md`, `CREDITS.md`, `lang/` |
 | `lang/` | `languages.json`, `en.json`, `de.json` (flat keys) |
 | `tools/serve.py` | local server on port 8083 with `Cache-Control: no-store` |
 | `tools/mark-testing.mjs` | rewrites a collected site dir into the testing build |
@@ -51,17 +67,37 @@ The workflow collects the site files and, when it runs in `thomaslazar/redact-te
 names "Redact Testing", and the red icons in `icons/testing/`. The title screen and install card
 show a TESTING mark.
 
-## Save schema v2
+## Save schema v3
 
 One document per slot (`main`, plus `main.prev` and `main.bad`), stored in IndexedDB database
 `<PREFIX>saves`:
 
 ```
-{ v: 2, id, created, saved, real, seed, sessions, backedUp,
-  site: { t, funding, dug: { '-2': null | t }, rooms: [{ id, type, depth, x, y, done, moved? }], next },
+{ v: 3, id, created, saved, real, seed, sessions, backedUp,
+  site: { t, funding, dug: { '-2': null | t }, rooms: [{ id, type, depth, x, y, done, moved? }], next,
+          research, reqs, sn,
+          staff: [{ id: 's<n>', kind: 'researcher' | 'dclass', code, rank: 1, at: anomaly | null, arrive }],
+          held: [{ anomaly, room }],
+          tests: [{ anomaly, test, staff, dclass: [staff id], done }],
+          files: { [anomaly]: { read: [section id], studied, runs } },
+          log: [{ t, anomaly, test, outcome }] },
   plan: null | { rooms: [{ id, type, depth, x, y }], next },
   flags: {} }
 ```
+
+- `research` is the research balance; `reqs` the D-class requisitions since the last weekly
+  batch; `sn` the next staff serial (`s<n>`, `n < sn`). A staff `code` (1000 to 9999) is
+  seeded by `doc.seed` and the serial. `arrive` is the site time a hire arrives; `at` the
+  anomaly a researcher studies.
+- `held` maps an anomaly to its cell room; `tests` are running tests, due at `done`.
+- `files` is kept after a transfer out. `studied` counts the study research paid for the
+  anomaly; `runs` counts finished tests and seeds the next outcome. `log` keeps the last 50
+  entries; the text comes from the outcome's `log` key in `src/data/anomalies.js`.
+- `validSave` calls `validOps` (in `ops.js`) after `validSite`: known anomalies in their own
+  cell type, unique staff ids below `sn`, researchers assigned only to held anomalies, tests
+  with a known test id, a present assigned researcher and their number of distinct present
+  D-class, file sections that exist, log entries with known outcomes. It never throws.
+- Migration 2 to 3 adds the new site fields, empty.
 
 - `plan` is the plan mode draft, or `null` when no plan is open. Draft rooms keep their site
   id (`r<n>`) or get a draft id (`n<k>`, `k < plan.next`). A site room missing from the draft
@@ -96,3 +132,20 @@ also gets at most 24 hours. The UI saves on actions and when the page is hidden,
 tick.
 
 Room state is derived: built means `done <= site.t`; level -2 is open when `dug['-2'] <= site.t`.
+
+`catchUp` moves the clock through `advance(site, ms, seed)` in `ops.js`, which steps from event
+to event instead of jumping: the next event is the earlier of the next site-hour boundary and
+the earliest test `done`. Clock boundaries count in `(t, t + ms]`; a test is due once
+`done <= now`, so a rushed test (due now) finishes on the next advance, even `advance(site, 0)`.
+At one instant the order is: tests done, study (hour), payday (day), D-class batch (week). So
+one advance of 24 hours equals 24 advances of one hour, and a test finishing at 10:30 frees its
+researcher for the 11:00 study.
+
+## Operations UI
+
+`opsview.js` draws into the sheet of `siteview.js` through a small `ui` object (`doc`, `sheet`,
+`live`, `clear`, `on`, `done`). An action from an operations sheet redraws the screen and opens
+the same room's sheet again (`on`); transfer out closes it (`done`). Countdowns refresh every
+second; when anything else a sheet shows changes (a test ends, a hire arrives, payday), the
+sheet is drawn again. A sheet opened from another sheet keeps the first opener, so focus
+returns to the grid tile on close.

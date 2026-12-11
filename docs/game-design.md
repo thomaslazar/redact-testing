@@ -6,8 +6,8 @@ decision changes. The full reasoning is in
 there were proposed by the agent and not objected to.
 
 Status: milestone 1 (site building) and plan mode are built and merged into `master`.
-Everything else below is
-designed and not built yet. Each section says which. Numbers are first guesses, to be tuned
+Milestone 2 (SCP-999, staff, study and tests) is built on `feat/m2-scp-999`. Everything else
+below is designed and not built yet. Each section says which. Numbers are first guesses, to be tuned
 by play.
 
 ## Pillars
@@ -46,14 +46,15 @@ the name for odds hidden behind unread file sections.
                          incidents and breaches test it
 ```
 
-Built in M1: the site and spending funding on it. The rest of the loop arrives with the
-milestones below.
+Built in M1 and M2: the site, funding from allowances, staff, routine study, test orders and
+the file. Upgrades, protocols, incidents and breaches arrive with the milestones below.
 
 ## Milestones (spec section 16)
 
 1. **M1, built:** shell, save layer, an empty site with building, real-time clock. Plan mode
    and the level dropdown were added on top.
-2. Not built: SCP-999 with staff, routine study and tests; funding income.
+2. **M2, built:** SCP-999 with researchers and D-class, routine study and test orders, the
+   anomaly file, funding income (daily allowance minus salaries), save schema v3.
 3. Not built: incidents, time away report (the site report).
 4. Not built: SCP-049 and SCP-106 with breach cards.
 
@@ -75,7 +76,13 @@ Built (M1).
 - **Rush.** Any build, and the dig, can be finished at once for funding. The price is
   `ceil(minutesLeft / 2)`, minimum 1.
 - **Excavate.** Level -2 costs 800 funding and takes 240 minutes. Rooms can go there once dug.
-- **Rooms do nothing yet** beyond existing. Their jobs arrive in later milestones.
+- **Room jobs (M2).** Quarters give staff beds, the D-class block D-class beds, offices raise
+  the researcher cap, a lab allows tests, a cell holds an anomaly. Administration, the visitor
+  entrance and the delivery bay open the operations sheets. Security posts and corridors do
+  nothing yet.
+- **Occupied rooms.** A cell holding an anomaly cannot be demolished, moved or removed in plan
+  mode. Removing a bed room is refused if beds would drop below the people who need them, both
+  directly and on plan confirm.
 
 ### Plan mode
 
@@ -113,20 +120,26 @@ Built. Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
 | Demolish refund | finished or relocated: `floor(cost / 2)`; never finished and unmoved: full cost |
 | Relocation (plan mode) | `ceil(cost / 4)` funding and `ceil(mins / 4)` minutes; free while unfinished |
 | Away cap | `CAP_MS = 86_400_000` (24 hours) |
+| Researcher | `STAFF.researcher = { hire: 100, salary: 40, mins: 60 }`: hire cost, salary per day, minutes to arrive |
+| Staff cap | researchers <= `CAP.base + CAP.perOffice` x built offices = `2 + 3 x offices` |
+| Beds | built `quarters`: 4 staff beds; built `dblock`: 6 D-class beds |
+| D-class batch | `DCLASS.batch = 4` free at every site-week boundary, up to free D-class beds |
+| Requisition | one D-class now for `DCLASS.req.base + DCLASS.req.step x reqs` = `60 + 30 x reqs`; `reqs` resets with each weekly batch |
+| Test rush | `ceil(minutesLeft / 2)` funding, like rooms |
 
 Zones: `surface` is depth 0 only, `under` is depth -1 or -2, `deep` is depth -2 only.
 
 | id | size | zone | cost | mins | note |
 |---|---|---|---|---|---|
 | `elevator` | 1x1 | all | - | - | fixed, at the elevator tile on each level |
-| `admin` | 1x1 | surface | - | - | fixed at (2,1); funding arrives here (later) |
-| `visitors` | 1x1 | surface | - | - | fixed at (1,2); new hires arrive here (later) |
-| `delivery` | 1x1 | surface | - | - | fixed at (3,2); anomalies and D-class arrive here (later) |
-| `offices` | 1x1 | surface | 150 | 30 | will raise the staff cap |
+| `admin` | 1x1 | surface | - | - | fixed at (2,1); payday, allowances and salaries |
+| `visitors` | 1x1 | surface | - | - | fixed at (1,2); hire researchers; they arrive here |
+| `delivery` | 1x1 | surface | - | - | fixed at (3,2); transfer requests and D-class |
+| `offices` | 1x1 | surface | 150 | 30 | +3 researcher cap |
 | `corridor` | 1x1 | under | 20 | 5 | will hold blast doors and checkpoints |
 | `security` | 1x1 | under | 150 | 30 | will house a security team |
-| `quarters` | 1x1 | under | 120 | 30 | beds for researchers and security |
-| `dblock` | 1x1 | under | 150 | 45 | beds for D-class |
+| `quarters` | 1x1 | under | 120 | 30 | 4 staff beds |
+| `dblock` | 1x1 | under | 150 | 45 | 6 D-class beds |
 | `lab` | 1x1 | under | 250 | 60 | tests and staff training |
 | `cellSafe` | 1x1 | under | 200 | 60 | Safe anomalies |
 | `cellHumanoid` | 1x1 | under | 350 | 120 | Humanoid anomalies |
@@ -155,18 +168,32 @@ Built (M1): real-time clock, the 24-hour cap and clock-jump safety.
 
 Funding is built. Research and D-class are not.
 
-- **Funding** (built as a balance only). Later the Foundation pays a daily allowance per
-  anomaly held, more for dangerous classes. It pays for building, hiring and salaries.
-  No game over: funding below zero blocks building and hiring until it recovers.
-- **Research** (not built). From routine study and test orders. Spent on upgrades,
-  protocols and staff training.
-- **D-class** (not built). A stock used up by tests and breaches. A small batch arrives each
-  site week; more can be requisitioned for a rising price.
+Funding, research and D-class are built (M2).
+
+- **Funding.** Payday at every site-day boundary (`t % DAY === 0`): plus the allowance of every
+  held anomaly, minus the salary of every researcher on site. It pays for building, hiring,
+  requisitions and rushes. No game over: payday may push funding below zero, nothing else may;
+  below zero, building, rushing, hiring and requisitioning fail on `funds` until it recovers.
+  Starting a test costs no funding.
+- **Research.** From routine study and test orders. It has no shop yet: it accumulates, is
+  shown in the HUD, and study research unlocks the `description` file section. Upgrades,
+  protocols and training that spend it arrive in M4.
+- **D-class.** A stock used up by tests (and later breaches). A free batch arrives at every
+  site-week boundary, filling free D-class beds up to the batch size; more can be requisitioned
+  one at a time for a rising price.
 - No survival resources.
 
 ## Staff
 
-Not built (M2 and later).
+M2 builds researchers and D-class only. Security, ranks, training and health arrive with
+incidents (M3) and SCP-049 and SCP-106 (M4). Staff records already carry `rank: 1`.
+
+- Hiring a researcher needs a free staff bed and a desk under the staff cap; a pending hire
+  holds both. Hires arrive at the visitor entrance after `mins`; hires cannot be rushed.
+- Researchers are assigned to an anomaly (up to its `maxStudy`) in its cell sheet. Only
+  researchers on site can be assigned, and not while running a test.
+
+Design for later:
 
 - **Researchers**: routine study, test orders, training. Scarce and costly.
 - **Security**: teams at Security Posts covering nearby tiles; resolve incidents, unlock
@@ -181,7 +208,21 @@ Not built (M2 and later).
 
 ## Anomalies
 
-Not built (M2: SCP-999; M4: SCP-049 and SCP-106).
+Built in M2: SCP-999. Not built: SCP-049 and SCP-106 (M4).
+
+- **Intake (M2).** The transfer pool is every anomaly in data that is not held; the delivery
+  bay shows a badge while a request waits. Accepting puts it into the first built, empty cell
+  of its `cell` type. No deadlines in M2. **Transfer out** asks to confirm, pays `fee`, frees
+  the cell and unassigns its researchers; refused while a test runs. File progress is kept.
+- **SCP-999 numbers:** Safe, Safe cell, allowance 150 per day, transfer fee 400, study 2
+  research per researcher-hour, `maxStudy` 2, `describeAt` 20.
+- **The file (M2).** Full-screen, typewritten. `intro` is always read; `description` once
+  `files.studied` (the research points routine study has paid for this anomaly) reaches
+  `describeAt`, which with two researchers takes 5 hours; every other section by its test.
+  Unread sections show as black bars of the same shape with what unlocks them; the test log
+  for the anomaly follows, newest first.
+
+Design:
 
 - **Intake.** Other sites send transfer requests: anomaly, class, allowance, deadline.
   Accepting needs a free suitable cell. **Transfer out** ends the allowance for a one-time fee.
@@ -200,7 +241,24 @@ Not built (M2: SCP-999; M4: SCP-049 and SCP-106).
 
 ## Tests
 
-Not built (M2).
+Built (M2).
+
+- **Routine study:** at every site-hour boundary, each researcher on site, assigned to an
+  anomaly and not running a test, adds that anomaly's `study` research (to the site and to the
+  anomaly's `files.studied`).
+- **Test orders:** one running test per anomaly. Needs a built `lab` anywhere, a free assigned
+  researcher (busy for the duration) and the test's D-class. Starting costs no funding. The
+  outcome is picked seeded by `rngFor(seed, anomalyIndex, testIndex, runs)`, so reloading never
+  rerolls. When a test finishes, either outcome pays its research, writes a log entry and
+  reveals its file section the first time (the log of either outcome is what the section is
+  written from). A read test can be run again. Tests can be rushed at the room rush price.
+  A lab can be demolished while a test runs; the test continues.
+- SCP-999 tests (mins, D-class, research, section): observe 30, 0, 5, `appearance`; contact
+  60, 1, 10, `effects`; feeding 120, 0, 12, `diet`; agitation 240, 1, 25, `temperament`
+  (one outcome in two loses the D-class: reassigned off-site).
+- No test queue yet.
+
+Design:
 
 - **Routine study**: assigned researchers produce a trickle of research, almost no risk, also
   while away. It never removes redactions beyond the first harmless lines.
@@ -253,7 +311,8 @@ not in the game.
 
 - Code: PolyForm Noncommercial 1.0.0 (`LICENSE.md`).
 - SCP material (text, translations, later images) lives in its own folder `scp/` under
-  CC BY-SA 3.0 with its own license file and a credit per article. Not added yet. Format:
+  CC BY-SA 3.0 with its own license file (`scp/LICENSE.md`) and a credit per article
+  (`scp/CREDITS.md`, and Settings, Credits). Added in M2 for SCP-999. Format:
   the work's name, the author's name in quotes, a link, and credit to the SCP Wiki.
 - Checked on 2026-12-11, no special notes: SCP-999 by "ProfSnider"; SCP-049 by "Gabriel
   Jade", rewritten by "djkaktus" and "Gabriel Jade"; SCP-106 by "Dr Gears".
@@ -285,6 +344,10 @@ people. Add `tools/sim.mjs` once the economy runs.
 - 2026-12-11: after a backwards clock jump, no time is applied and site time resumes from
   the corrected clock (replaces waiting until the clock passes the old time).
 - 2026-12-11: two channels, release and testing, with separate prefixes.
+- 2026-12-11: M2: researchers and D-class only; research has no shop yet; payday at day
+  boundaries may go negative; study each hour; weekly D-class batch; beds and staff cap;
+  occupied cells cannot be removed; both test outcomes reveal the section; starting a test is
+  free; a lab can be demolished under a running test.
 - 2026-12-11: plan mode: a draft layout in the save, checked once on confirm. Relocation
   costs a quarter of the room's price and build time, rounded up. While a draft is open,
   build and demolish go through the draft; rush and excavation stay.
