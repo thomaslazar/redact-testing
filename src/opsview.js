@@ -23,14 +23,14 @@ const sig = s => JSON.stringify([s.funding, s.research, s.held, s.tests, s.files
 const open = (ui, draw) => {
   ui.clear();
   const was = sig(ui.doc.site);
-  ui.live(() => { if (sig(ui.doc.site) !== was) open(ui, draw); });
+  ui.live(() => { if (sig(ui.doc.site) !== was) ui.again(() => open(ui, draw)); });
   draw();
 };
 
-// opens the sheet for a fixed room or a held cell; false for any other room
-export function opsSheet(ui, r) {
+// opens the sheet for a fixed room or a held cell; false for any other room. note: lines a held cell shows first (plan mode)
+export function opsSheet(ui, r, note = []) {
   const h = ui.doc.site.held.find(h => h.room === r.id);
-  const draw = { admin, visitors, delivery }[r.type] ?? (h ? cell : null);
+  const draw = { admin, visitors, delivery }[r.type] ?? (h ? (ui, r) => cell(ui, r, note) : null);
   if (!draw) return false;
   open(ui, () => draw(ui, r));
   return true;
@@ -50,7 +50,21 @@ function visitors(ui, r) {
     el('p', '', t('visPresent', { n: rs.filter(p => present(s, p)).length })),
     ...rs.filter(p => !present(s, p)).map(p => timed(ui, s => t('visArrives', { code: p.code, time: dur(Math.ceil((p.arrive - s.t) / MIN)) }))),
     el('p', '', t('visDesks', { n: rs.length, cap: cap(s) })), el('p', '', t('bedsUsed', { n: rs.length, beds: beds(s).staff })),
-    off(btn(t('hire', { n: num(cost), time: dur(mins) }), ui.on(hire)), why), ...reason(why)]);
+    off(btn(t('hire', { n: num(cost), time: dur(mins) }), ui.on(hire)), why), ...reason(why),
+    btn(t('staffList'), () => open(ui, () => staffList(ui, r)))]);
+}
+
+// everyone on the payroll: researchers with rank and assignment or arrival, D-class by code
+function staffList(ui, r) {
+  const s = ui.doc.site, busy = new Set(s.tests.map(x => x.staff));
+  const rs = of(s, 'researcher').map(p => present(s, p)
+    ? el('p', '', t('staffResearcher', { code: p.code, rank: p.rank, what: p.at === null ? t('staffFree')
+      : busy.has(p.id) ? t('staffTesting', { name: t(ANOMALIES[p.at].nameKey) }) : t(ANOMALIES[p.at].nameKey) }))
+    : timed(ui, s => t('staffResearcher', { code: p.code, rank: p.rank, what: t('staffArrives', { time: dur(Math.ceil((p.arrive - s.t) / MIN)) }) })));
+  const ds = of(s, 'dclass').map(p => el('p', '', t('staffDclass', { code: p.code })));
+  const none = () => [el('p', '', t('staffNone'))];
+  ui.sheet(el('h2', '', t('staffTitle')), [el('h3', '', t('staffResearchers')), ...(rs.length ? rs : none()),
+    el('h3', '', t('dclassTitle')), ...(ds.length ? ds : none()), btn(t('back'), () => opsSheet(ui, r))]);
 }
 
 function delivery(ui, r) {
@@ -68,24 +82,24 @@ function delivery(ui, r) {
     off(btn(t('requisition', { n: num(requisitionCost(s)) }), ui.on(requisition)), why), ...reason(why)]);
 }
 
-function cell(ui, r) {
+function cell(ui, r, note) {
   const s = ui.doc.site, a = s.held.find(h => h.room === r.id).anomaly, A = ANOMALIES[a];
   const busy = new Set(s.tests.map(x => x.staff)), mine = of(s, 'researcher').filter(p => p.at === a);
   const free = of(s, 'researcher').find(p => p.at === null && present(s, p)), idle = mine.find(p => !busy.has(p.id));
   const full = mine.length >= A.maxStudy, run = s.tests.find(x => x.anomaly === a), tw = whyNotTransfer(s, a);
   const tests = A.tests.map(d => {
     const why = whyNotTest(s, a, d.id), box = el('div', 'item');
-    box.append(el('b', '', t(d.key)), ...(isRead(s, a, d.section) ? [el('small', '', t('testRead'))] : []),
+    box.append(el('b', '', t(d.nameKey)), ...(isRead(s, a, d.section) ? [el('small', '', t('testRead'))] : []),
       el('p', '', t('testInfo', { time: dur(d.mins), d: d.dclass, n: d.research })),
       off(btn(t('testStart'), ui.on(s => startTest(s, a, d.id))), why), ...(why && why !== 'busy' ? reason(why) : []));
     return box;
   });
   const running = run ? (() => {
-    const d = A.tests.find(d => d.id === run.test), name = t(d.key), rb = btn('', ui.on(s => rushTest(s, a)));
+    const d = A.tests.find(d => d.id === run.test), name = t(d.nameKey), rb = btn('', ui.on(s => rushTest(s, a)));
     ui.live(() => { const s = ui.doc.site, c = rushCost(testMinsLeft(s, a)); Object.assign(rb, { hidden: !c, textContent: t('rush', { n: num(c) }), disabled: s.funding < c }); });
     return [timed(ui, s => t('testRunning', { name, time: dur(testMinsLeft(s, a)) })), rb];
   })() : [];
-  ui.sheet(el('h2', '', t(A.nameKey)), [el('p', '', t('cellInfo', { cls: t(A.classKey), n: num(A.allowance) })),
+  ui.sheet(el('h2', '', t(A.nameKey)), [...note, el('p', '', t('cellInfo', { cls: t(A.classKey), n: num(A.allowance) })),
     el('h3', '', t('studyTitle')), el('p', '', t('studyCount', { n: mine.length, max: A.maxStudy })),
     off(btn(t('assignAdd'), ui.on(s => assign(s, free.id, a))), full || !free), ...(full ? reason('full') : free ? [] : [el('p', 'reason', t('noFreeResearcher'))]),
     off(btn(t('assignRemove'), ui.on(s => assign(s, idle.id, null))), !idle), ...(mine.length && !idle ? reason('busy') : []),
@@ -100,18 +114,18 @@ function file(ui, r, a) {
   const s = ui.doc.site, A = ANOMALIES[a], studied = s.files[a]?.studied ?? 0;
   const secs = A.sections.map(c => {
     const p = el('p');
-    if (isRead(s, a, c.id)) p.textContent = t(c.key);
+    if (isRead(s, a, c.id)) p.textContent = t(c.textKey);
     else {
-      const by = A.tests.find(d => d.section === c.id), bar = el('span', 'redact', t(c.key).replace(/\S/g, 'x'), { role: 'img' });
+      const by = A.tests.find(d => d.section === c.id), bar = el('span', 'redact', t(c.textKey).replace(/\S/g, 'x'), { role: 'img' });
       bar.setAttribute('aria-label', t('redacted'));
       p.append(bar, el('small', '', c.id === 'description' ? t('fileStudyLeft', { n: A.describeAt - studied })
-        : t('fileNeedsTest', { name: t(by.key) })));
+        : t('fileNeedsTest', { name: t(by.nameKey) })));
     }
     return p;
   });
   const log = s.log.filter(e => e.anomaly === a).reverse().flatMap(e => {
     const d = A.tests.find(d => d.id === e.test), o = d.outcomes.find(o => o.key === e.outcome);
-    return [el('b', '', t('logHead', { when: when(e.t), name: t(d.key) })), el('p', '', t(o.log))];
+    return [el('b', '', t('logHead', { when: when(e.t), name: t(d.nameKey) })), el('p', '', t(o.logKey))];
   });
   ui.sheet(el('h2', '', t(A.nameKey)), [...secs, el('h3', '', t('logTitle')), ...(log.length ? log : [el('p', '', t('logNone'))]),
     btn(t('back'), () => opsSheet(ui, r))], true);

@@ -183,5 +183,15 @@
   "fileNeedsTest": "Freigegeben durch Test: {name}.",
   "logTitle": "Testprotokoll",
   "logNone": "Noch keine Tests durchgeführt.",
-  "logHead": "{when} · {name}"
+  "logHead": "{when} · {name}",
+  "planHeld": "Im Planmodus bleibt dieser Raum, wie er ist.",
+  "staffList": "Personalliste",
+  "staffTitle": "Personal",
+  "staffResearchers": "Forschende",
+  "staffResearcher": "Forschungskraft {code} · Rang {rank} · {what}",
+  "staffFree": "nicht zugewiesen",
+  "staffTesting": "{name}, führt einen Test durch",
+  "staffArrives": "kommt in {time} an",
+  "staffDclass": "D-{code}",
+  "staffNone": "Niemand."
 }

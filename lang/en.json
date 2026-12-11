@@ -183,5 +183,15 @@
   "fileNeedsTest": "Released by test: {name}.",
   "logTitle": "Test log",
   "logNone": "No tests run yet.",
-  "logHead": "{when} · {name}"
+  "logHead": "{when} · {name}",
+  "planHeld": "In plan mode this room stays as it is.",
+  "staffList": "Staff list",
+  "staffTitle": "Staff",
+  "staffResearchers": "Researchers",
+  "staffResearcher": "Researcher {code} · rank {rank} · {what}",
+  "staffFree": "unassigned",
+  "staffTesting": "{name}, running a test",
+  "staffArrives": "arrives in {time}",
+  "staffDclass": "D-{code}",
+  "staffNone": "None."
 }

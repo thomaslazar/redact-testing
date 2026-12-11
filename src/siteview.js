@@ -5,7 +5,7 @@
 import { GRID, DEPTHS, DIG, ROOMS } from './data/site.js';
 import { open, refund, roomAt, whyNot, place, minsLeft, rushCost, rush, whyNotRemove, remove, dig, digMinsLeft, rushDig } from './site.js';
 import { startPlan, whyNotPut, planAdd, planMove, planRemove, summary, applyPlan } from './plan.js';
-import { requests } from './ops.js';
+import { requests, present } from './ops.js';
 import { ANOMALIES } from './data/anomalies.js';
 import { opsSheet } from './opsview.js';
 import { t } from './i18n.js';
@@ -47,7 +47,7 @@ export function drawSite(root, ctx) {
     const s = doc.site;
     funding.textContent = t('siteFunding', { n: num(s.funding) });
     research.textContent = t('siteResearch', { n: num(s.research) });
-    dclass.textContent = t('siteDclass', { n: s.staff.filter(p => p.kind === 'dclass' && p.arrive <= s.t).length });
+    dclass.textContent = t('siteDclass', { n: s.staff.filter(p => p.kind === 'dclass' && present(s, p)).length });
     clock.textContent = when(s.t);
   };
   const tabs = el('div', 'tabs'), pick = el('select', '', null, { onchange: () => { depth = +pick.value; body(); } });
@@ -93,10 +93,10 @@ export function drawSite(root, ctx) {
       b.classList.toggle('bad', !!bad[r.id]);
       b.classList.toggle('moving', r.id === moving);
       b.append(el('b', '', r.type === 'elevator' ? '▣' : TAG[r.type]()), left);
-      // outside plan mode: a held cell names its anomaly, the delivery bay flags a waiting transfer request
+      // a held cell names its anomaly, the delivery bay flags a waiting transfer request (also in plan mode)
       live.push(() => {
-        const m = o ? minsLeft(doc.site, o) : 0, name = t(def.nameKey), h = !p && doc.site.held.find(h => h.room === r.id);
-        const held = h ? t(ANOMALIES[h.anomaly].nameKey) : '', ask = !p && r.type === 'delivery' && requests(doc.site).length > 0;
+        const m = o ? minsLeft(doc.site, o) : 0, name = t(def.nameKey), h = doc.site.held.find(h => h.room === r.id);
+        const held = h ? t(ANOMALIES[h.anomaly].nameKey) : '', ask = r.type === 'delivery' && requests(doc.site).length > 0;
         b.classList.toggle('building', m > 0); b.classList.toggle('alert', ask); left.textContent = m ? dur(m) : held;
         b.setAttribute('aria-label', [m ? t('tileBuilding', { name, time: dur(m) }) : name, ...(held ? [held] : []), ...(ask ? [t('tileRequest')] : []), ...(p && !o ? [t('tilePlanned')] : []), ...(moved ? [t('tileMoved')] : []), ...(bad[r.id] ? [ERR[bad[r.id]]()] : [])].join('. '));
       });
@@ -138,15 +138,22 @@ export function drawSite(root, ctx) {
   const wrap = el('div', 'sheet-wrap', null, { hidden: true, onclick: e => { if (e.target === wrap) close(); }, onkeydown: e => { if (e.key === 'Escape') close(); } });
   root.onkeydown = e => { if (e.key === 'Escape' && moving && wrap.hidden) stopMoving(); };
   const close = () => { wrap.hidden = true; sheetLive = []; opener?.focus(); opener = null; };
+  // keep: a redraw of the same sheet, which keeps the scroll position and the focused button (same text, else same place)
+  let keep = false;
   const sheet = (head, nodes = [], full = false) => {
-    const p = el('div', full ? 'sheet page file' : 'sheet page', null, { tabIndex: -1 });
+    const p = el('div', full ? 'sheet page file' : 'sheet page', null, { tabIndex: -1 }), old = keep && !wrap.hidden && wrap.firstChild;
     Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-label': head.textContent }).forEach(([k, v]) => p.setAttribute(k, v));
     p.append(head, ...nodes, btn(full ? t('close') : t('cancel'), close));
-    ctx.fresh(); if (wrap.hidden) opener = document.activeElement; wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f()); p.focus();
+    const was = old && old.contains(document.activeElement) ? document.activeElement : null, olds = old ? [...old.querySelectorAll('button')] : [];
+    ctx.fresh(); if (wrap.hidden) opener = document.activeElement; wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f());
+    const bs = [...p.querySelectorAll('button')], to = was && (bs.find(b => b.textContent === was.textContent) ?? bs[olds.indexOf(was)]);
+    if (old) p.scrollTop = old.scrollTop;
+    (to && !to.disabled ? to : p).focus({ preventScroll: !!old });
   };
   // for opsview.js: on(f) acts with f(site, seed) and opens the same room's sheet again on the redraw, done() acts and closes
   let cur = null;
   const ui = { get doc() { return doc }, sheet, live: f => sheetLive.push(f), clear: () => { sheetLive = [] }, done: on,
+    again: f => { keep = true; try { f() } finally { keep = false } },
     on: f => { const id = cur; return ctx.act(d => { const n = { ...d, site: f(d.site, d.seed) }; reopen = id; return n }) } };
 
   // plan mode: the draft's add, with only the edit rules (no link, no funding)
@@ -183,10 +190,12 @@ export function drawSite(root, ctx) {
     sheet(head, [desc, ...rushRow(r), db, ...(why ? [el('p', 'reason', ERR[why]())] : [])]);
   }
 
-  // a draft room: move or remove it, rush it if it is a site room under construction; fixed rooms show their name only
+  // a draft room: move or remove it, rush it if it is a site room under construction; fixed rooms show their name only.
+  // Fixed rooms with operations and held cells cannot change in a draft, so they open their operations sheet.
   function planSheet(r) {
-    sheetLive = [];
+    sheetLive = []; cur = r.id;
     const d = ROOMS[r.type], o = doc.site.rooms.find(o => o.id === r.id), why = summary(doc.site, doc.plan).bad[r.id];
+    if (o && opsSheet(ui, o, [el('p', 'reason', t('planHeld'))])) return;
     const head = el('h2', '', t(d.nameKey)), note = why ? [el('p', 'reason', ERR[why]())] : [];
     if (d.fixed) return sheet(head, note);
     sheet(head, [...note, ...(o ? rushRow(o) : []), btn(t('planMove'), () => { close(); moving = r.id; body(); main.querySelector('.plan button')?.focus(); }), btn(t('planRemove'), onPlan((s, p) => planRemove(s, p, r.id)))]);
@@ -195,8 +204,8 @@ export function drawSite(root, ctx) {
   const update = d => { doc = d; tick(); if (open(d.site, depth) !== shown) body(); else live.forEach(f => f()); sheetLive.forEach(f => f()); };
   tick(); body();
   root.replaceChildren(hud, tabs, main, btn(t('back'), ctx.menu, 'back'), wrap);
-  const again = !doc.plan && doc.site.rooms.find(r => r.id === reopen);
+  const again = reopen && (doc.plan ?? doc.site).rooms.find(r => r.id === reopen);
   reopen = null;
-  if (again) { main.querySelector(`[data-id="${again.id}"]`)?.focus(); roomSheet(again); }
+  if (again) { main.querySelector(`[data-id="${again.id}"]`)?.focus(); (doc.plan ? planSheet : roomSheet)(again); }
   return update;
 }

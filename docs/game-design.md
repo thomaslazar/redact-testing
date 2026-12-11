@@ -106,6 +106,10 @@ Built. Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
   moment of confirming. **Discard** drops the draft.
 - Site time runs while planning. Rush and excavation still work; the normal build sheet and
   demolish are not offered while a draft is open.
+- Operations go on while a draft is open. Administration, the visitor entrance, the delivery
+  bay and held cells cannot change in a draft, so tapping them opens their operations sheet
+  (a held cell notes that it stays as it is). Hiring, intake, requisitions, assignment, tests,
+  test rushes and transfers all work; the delivery badge and held-cell names show too.
 
 ### Fixed values
 
@@ -166,8 +170,6 @@ Built (M1): real-time clock, the 24-hour cap and clock-jump safety.
 
 ## Resources
 
-Funding is built. Research and D-class are not.
-
 Funding, research and D-class are built (M2).
 
 - **Funding.** Payday at every site-day boundary (`t % DAY === 0`): plus the allowance of every
@@ -190,6 +192,8 @@ incidents (M3) and SCP-049 and SCP-106 (M4). Staff records already carry `rank: 
 
 - Hiring a researcher needs a free staff bed and a desk under the staff cap; a pending hire
   holds both. Hires arrive at the visitor entrance after `mins`; hires cannot be rushed.
+- The visitor entrance sheet shows counts; its Staff list button lists every researcher
+  (code, rank, assignment, test or arrival time) and every D-class by code.
 - Researchers are assigned to an anomaly (up to its `maxStudy`) in its cell sheet. Only
   researchers on site can be assigned, and not while running a test.
 
@@ -203,7 +207,7 @@ Design for later:
   anomalies need higher ranks.
 - Hires cost funding and arrive at the Visitor Entrance after a delay. Staff need beds, can be
   injured or killed. Individuals have a name or number (D-class: "D-4127"), a health state and
-  one room. The UI shows counts per room, with the list one tap away.
+  one room.
 - Away teams come in a later version.
 
 ## Anomalies

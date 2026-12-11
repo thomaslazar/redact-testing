@@ -92,7 +92,7 @@ One document per slot (`main`, plus `main.prev` and `main.bad`), stored in Index
 - `held` maps an anomaly to its cell room; `tests` are running tests, due at `done`.
 - `files` is kept after a transfer out. `studied` counts the study research paid for the
   anomaly; `runs` counts finished tests and seeds the next outcome. `log` keeps the last 50
-  entries; the text comes from the outcome's `log` key in `src/data/anomalies.js`.
+  entries; the text comes from the outcome's `logKey` in `src/data/anomalies.js`.
 - `validSave` calls `validOps` (in `ops.js`) after `validSite`: known anomalies in their own
   cell type, unique staff ids below `sn`, researchers assigned only to held anomalies, tests
   with a known test id, a present assigned researcher and their number of distinct present
@@ -147,5 +147,8 @@ researcher for the 11:00 study.
 `live`, `clear`, `on`, `done`). An action from an operations sheet redraws the screen and opens
 the same room's sheet again (`on`); transfer out closes it (`done`). Countdowns refresh every
 second; when anything else a sheet shows changes (a test ends, a hire arrives, payday), the
-sheet is drawn again. A sheet opened from another sheet keeps the first opener, so focus
-returns to the grid tile on close.
+sheet is drawn again (`ui.again`), keeping its scroll position and the focused button. A
+sheet opened from another sheet keeps the first opener, so focus returns to the grid tile on
+close. In plan mode, fixed rooms with operations and held cells open the same sheets from
+`planSheet`; ops actions change only `doc.site` and each `ctx.act` starts from the current doc,
+so they and a draft confirm or discard never overwrite each other.
