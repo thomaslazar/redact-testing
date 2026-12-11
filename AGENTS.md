@@ -44,6 +44,10 @@ repo takes the work branch freely during a plan.
   `src/lock.js` (one tab at a time), `src/platform.js`, `tools/serve.py`, the shell (title,
   settings, install warning). Splice and Override have generated music (`src/music.js`,
   `src/audio.js`), play logs and a balance bot (`tools/sim.mjs`).
+- Kiln (`../kiln`): PWA and GitHub Pages basics; endless content that never leaves the player
+  stuck through bad luck.
+- Override (github.com/thomaslazar/override): pre-level gear, a shop that keeps gear scarce,
+  difficulty that eases after repeated fails, a 30-level chapter sawtooth.
 
 ## Commands
 

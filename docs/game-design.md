@@ -233,6 +233,19 @@ not in the game.
 - Never use the original SCP-173 image or any SCP with a non-standard license. Only article
   text is used; no wiki images or audio. This is not legal advice.
 
+## Ideas for later
+
+- "Need to Know" as clearance levels that gate what the player sees, or as the name of a mode,
+  a chapter or a menu. Today it only names the hidden odds behind unread file sections.
+
+## Prior art
+
+Orientation only. Found on Steam in December 2026, mostly unreleased: SCP Foundation
+Simulator, SCP: Facility Manager, SCP: Site Director, an untitled SCP facility management game
+(app 3038260) and SCP Idle (an incremental game with D-class experiments and breaches, demo
+out). Also the fan project SCP Foundation: Site-19. None seemed to be a free, ad-free phone
+game. itch.io and the mobile app stores were not checked.
+
 ## Left to the builder
 
 All numbers (costs, yields, risks, durations, team sizes, ranks). Tune them so a first SCP-049

@@ -17,6 +17,8 @@
 ## Copy
 
 - Sentence case, short and plain.
+- Until Redact has its own copy guide, follow Farreach's English and German copy rules in
+  `../Farreach/docs/writing.md`.
 - No em-dashes in UI copy or docs. Use typographic apostrophes (’) in visible text.
 - All visible text lives in `lang/`. To add a language, copy `lang/en.json` to
   `lang/<code>.json`, translate the values, and add the code to `lang/languages.json`.
