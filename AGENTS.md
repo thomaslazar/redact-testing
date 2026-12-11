@@ -52,8 +52,8 @@ repo takes the work branch freely during a plan.
 ## Commands
 
 - Run: `python3 tools/serve.py` on port 8083 (sends `Cache-Control: no-store`) and open
-  http://localhost:8083/. `file://` does not work (ES modules). Avoid ports 8000, 8080, 8081 and 8082: the siblings' service workers
-  control them.
+  http://localhost:8083/. `file://` does not work (ES modules). Avoid ports 8000, 8080,
+  8081 and 8082: the siblings' service workers control them.
 - Test: `node --test` (not `node --test tests/`).
 - Balance: a `tools/sim.mjs` once there are rules worth simulating (not yet).
 
