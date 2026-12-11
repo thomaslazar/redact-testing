@@ -151,7 +151,7 @@ const labels = () => { $('title').textContent = t('title'); Object.assign($('gea
 function worker() {
   if (!('serviceWorker' in navigator)) return;
   if (location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  else navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).then(() => caches.keys()).then(ks => ks.filter(k => k.startsWith(PREFIX)).forEach(k => caches.delete(k))).catch(() => {});
+  else navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).then(() => caches.keys()).then(ks => ks.filter(k => k.startsWith(PREFIX) && (CHANNEL === 'testing' || !k.startsWith('redact-test-'))).forEach(k => caches.delete(k))).catch(() => {});
 }
 
 (async () => {
