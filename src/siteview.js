@@ -21,9 +21,10 @@ const num = n => n.toLocaleString(document.documentElement.lang);
 const dur = m => m < 60 ? t('durMin', { n: m }) : m % 60 ? t('durHourMin', { h: Math.floor(m / 60), m: m % 60 }) : t('durHour', { h: m / 60 });
 const el = (tag, cls = '', text = null, attrs = {}) => Object.assign(document.createElement(tag), { className: cls }, text == null ? {} : { textContent: text }, attrs);
 const btn = (text, fn, cls = '') => el('button', cls, text, { type: 'button', onclick: fn });
-let depth = -1;   // the level shown, kept across redraws
+let depth = -1, saveId = null;   // the level shown, kept across redraws of the same save
 
 export function drawSite(root, ctx) {
+  if (ctx.doc.id !== saveId) { saveId = ctx.doc.id; depth = -1; }
   let doc = ctx.doc, live = [], sheetLive = [], shown;   // live: refreshers for the level shown; shown: was it open when drawn
   const on = f => ctx.act(d => ({ ...d, site: f(d.site) }));
 
@@ -53,8 +54,11 @@ export function drawSite(root, ctx) {
     for (const r of s.rooms.filter(r => r.depth === depth)) {
       const def = ROOMS[r.type], b = at(btn('', () => roomSheet(r), r.type === 'elevator' ? 'room lift' : 'room'), r.x, r.y, def.w, def.h), left = el('small');
       b.append(el('b', '', r.type === 'elevator' ? '▣' : TAG[r.type]()), left);
-      b.setAttribute('aria-label', t(def.nameKey));
-      live.push(() => { const m = minsLeft(doc.site, r); b.classList.toggle('building', m > 0); left.textContent = m ? t('durMin', { n: m }) : ''; });
+      live.push(() => {
+        const m = minsLeft(doc.site, r), name = t(def.nameKey);
+        b.classList.toggle('building', m > 0); left.textContent = m ? dur(m) : '';
+        b.setAttribute('aria-label', m ? t('tileBuilding', { name, time: dur(m) }) : name);
+      });
       g.append(b);
     }
     return g;
@@ -63,7 +67,7 @@ export function drawSite(root, ctx) {
   function excavation() {
     const box = el('div', 'page');
     box.append(el('h2', '', t('levelN', { n: depth })), el('p', '', t('digText')));
-    if (doc.site.dug['-2'] === null) box.append(btn(t('digGo', { cost: num(DIG.cost), time: dur(DIG.mins) }), on(dig)));
+    if (doc.site.dug['-2'] === null) box.append(Object.assign(btn(t('digGo', { cost: num(DIG.cost), time: dur(DIG.mins) }), on(dig)), { disabled: doc.site.funding < DIG.cost }));
     else {
       const left = el('p'), rb = btn('', on(rushDig));
       live.push(() => { const m = digMinsLeft(doc.site), c = rushCost(m); left.textContent = t('digLeft', { time: dur(m) }); rb.textContent = t('rush', { n: num(c) }); rb.disabled = doc.site.funding < c; });
@@ -72,10 +76,16 @@ export function drawSite(root, ctx) {
     return box;
   }
 
-  // bottom sheet over the screen; an action redraws the screen, which closes it
-  const wrap = el('div', 'sheet-wrap', null, { hidden: true, onclick: e => { if (e.target === wrap) close(); } });
-  const close = () => { wrap.hidden = true; sheetLive = []; };
-  const sheet = (...nodes) => { const p = el('div', 'sheet page'); p.append(...nodes, btn(t('cancel'), close)); wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f()); };
+  // bottom sheet over the screen; an action redraws the screen, which closes it. Focus moves in, and back to the opener on close.
+  let opener = null;
+  const wrap = el('div', 'sheet-wrap', null, { hidden: true, onclick: e => { if (e.target === wrap) close(); }, onkeydown: e => { if (e.key === 'Escape') close(); } });
+  const close = () => { wrap.hidden = true; sheetLive = []; opener?.focus(); opener = null; };
+  const sheet = (head, ...nodes) => {
+    const p = el('div', 'sheet page', null, { tabIndex: -1 });
+    Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-label': head.textContent }).forEach(([k, v]) => p.setAttribute(k, v));
+    p.append(head, ...nodes, btn(t('cancel'), close));
+    opener = document.activeElement; wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f()); p.focus();
+  };
 
   function buildSheet(x, y) {
     sheetLive = [];

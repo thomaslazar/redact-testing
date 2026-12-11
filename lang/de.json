@@ -108,5 +108,6 @@
   "tagLab": "LAB",
   "tagCellSafe": "SAFE",
   "tagCellHumanoid": "HUM",
-  "tagVaultKeter": "KETER"
+  "tagVaultKeter": "KETER",
+  "tileBuilding": "{name}, im Bau, noch {time}"
 }
