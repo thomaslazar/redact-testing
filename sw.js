@@ -5,7 +5,7 @@
 const CACHE_PREFIX = 'redact-';   // tools/mark-testing.mjs rewrites this line for the testing build; the origin is shared with the sibling games
 const CACHE = CACHE_PREFIX + 'v1';   // a new name drops the old cache, see activate
 // Every file listed here must exist, or install fails. Add new shell files when they are created.
-const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'src/channel.js', 'src/i18n.js', 'src/store.js', 'src/platform.js', 'src/lock.js', 'src/rng.js', 'src/site.js', 'src/save.js', 'src/time.js', 'src/data/site.js',
+const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'src/channel.js', 'src/i18n.js', 'src/store.js', 'src/platform.js', 'src/lock.js', 'src/rng.js', 'src/site.js', 'src/save.js', 'src/time.js', 'src/data/site.js', 'src/ui.js', 'src/siteview.js', 'lang/languages.json', 'lang/en.json', 'lang/de.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
