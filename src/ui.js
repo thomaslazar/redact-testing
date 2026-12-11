@@ -6,7 +6,7 @@ import { takeLock } from './lock.js';
 import { installed, persistOnce, shareOrDownload, readFile } from './platform.js';
 import { CHANNEL, PREFIX } from './channel.js';
 import { catchUp } from './time.js';
-import { drawSite } from './siteview.js';
+import { drawSite, ERR } from './siteview.js';
 
 const $ = id => document.getElementById(id);
 const SCREENS = ['menu', 'settings', 'install', 'game'];
@@ -74,10 +74,6 @@ async function newSite() {
 }
 
 // --- the site: drawn by siteview.js; every action catches up, applies, saves and redraws ---
-const ERR = {
-  level: () => t('errLevel'), zone: () => t('errZone'), bounds: () => t('errBounds'), taken: () => t('errTaken'), link: () => t('errLink'),
-  funds: () => t('errFunds'), built: () => t('errBuilt'), dug: () => t('errDug'), fixed: () => t('errFixed'), missing: () => t('errMissing'),
-};
 const now = () => catchUp(cur.doc, Date.now()).doc;
 const save = async () => { await commit(store, cur.doc); await reload(); if (cur.from === 'prev') toast(t('errSaveFailed')); };
 // fn: a pure doc => doc change; rule errors (Error(reason)) as a toast, anything else goes on to guard
