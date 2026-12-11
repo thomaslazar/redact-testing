@@ -79,7 +79,7 @@ Built (M1).
 
 Built (`feat/plan-mode`). Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
 
-- A Plan button next to the level tabs opens a draft: a copy of the layout, kept in the save
+- A Plan button next to the level picker opens a draft: a copy of the layout, kept in the save
   until confirmed or discarded. Levels can be switched while planning.
 - In the draft the player adds rooms, moves rooms (also to another level their zone allows)
   and removes rooms. Fixed rooms cannot be moved or removed. While editing, only overlap, grid,

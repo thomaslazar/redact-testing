@@ -1,4 +1,4 @@
-// The site screen: funding and clock, level tabs, the 6×6 grid, and bottom sheets to build, rush and demolish.
+// The site screen: funding and clock, level picker, the 6×6 grid, and bottom sheets to build, rush and demolish.
 // Plan mode (doc.plan set) draws the draft instead, with a summary bar; build and demolish give way to the draft's add, move and remove.
 // drawSite returns update(doc): the per-second tick refreshes, in place, only what shows time.
 import { GRID, DEPTHS, DIG, ROOMS } from './data/site.js';
@@ -39,13 +39,18 @@ export function drawSite(root, ctx) {
     funding.textContent = t('siteFunding', { n: num(s.funding) });
     clock.textContent = t('siteClock', { day: Math.floor(s.t / DAY) + 1, time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` });
   };
-  const tabs = el('div', 'tabs');
-  tabs.append(...DEPTHS.map(d => btn(d ? t('levelN', { n: d }) : t('levelSurface'), () => { depth = d; body(); })),
-    ...(doc.plan ? [] : [btn(t('plan'), ctx.act(d => ({ ...d, plan: startPlan(d.site) })))]));
+  const tabs = el('div', 'tabs'), pick = el('select', '', null, { onchange: () => { depth = +pick.value; body(); } });
+  pick.setAttribute('aria-label', t('levelPick'));
+  pick.append(...DEPTHS.map(d => el('option', '', null, { value: d })));
+  tabs.append(pick, ...(doc.plan ? [] : [btn(t('plan'), ctx.act(d => ({ ...d, plan: startPlan(d.site) })))]));
   const main = el('div');
 
   function body() {
-    DEPTHS.forEach((d, i) => tabs.children[i].setAttribute('aria-pressed', d === depth));
+    DEPTHS.forEach((d, i) => {
+      const name = d ? t('levelN', { n: d }) : t('levelSurface');
+      pick.options[i].textContent = open(doc.site, d) ? name : t('levelClosed', { name });
+    });
+    pick.value = depth;
     live = []; shown = open(doc.site, depth);
     main.replaceChildren(shown ? grid() : excavation(), ...(doc.plan ? [planBar()] : []));
     live.forEach(f => f());

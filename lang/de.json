@@ -84,6 +84,8 @@
   "roomVaultKeterDesc": "Verstärkte Eindämmung für Anomalien der Klasse Keter. Nur auf tiefen Ebenen.",
   "levelSurface": "Oberfläche",
   "levelN": "Ebene {n}",
+  "levelPick": "Ebene",
+  "levelClosed": "{name} (nicht ausgehoben)",
   "tileEmpty": "Freier Platz",
   "buildTitle": "Bauen",
   "costTime": "{cost} Budget · {time}",

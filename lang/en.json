@@ -84,6 +84,8 @@
   "roomVaultKeterDesc": "Reinforced containment for Keter-class anomalies. Deep levels only.",
   "levelSurface": "Surface",
   "levelN": "Level {n}",
+  "levelPick": "Level",
+  "levelClosed": "{name} (not excavated)",
   "tileEmpty": "Empty space",
   "buildTitle": "Build",
   "costTime": "{cost} funding · {time}",
