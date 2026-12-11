@@ -11,19 +11,22 @@ This file holds development facts only: commands, files, conventions, rules. Gam
 architecture go in dedicated files under `docs/`.
 
 Read before changing behaviour:
-- `tmp/HANDOVER.md`: the one-off project brief from the naming session (idea, touchstones,
-  licensing, open questions). Do not move it to `docs/`. Fold each part into the proper
-  document (game design, architecture, licensing) as the project grows, then delete it.
-- `CONTRIBUTING.md` (once it exists): code, copy and commit conventions. Follow them.
+- `docs/game-design.md` (rules, numbers, what is built per milestone), `docs/architecture.md`
+  (files, channels, save schema, time model) and the spec under `docs/superpowers/specs/`.
+- `CONTRIBUTING.md`: code, copy and commit conventions. Follow them.
+- `tmp/HANDOVER.md` (gitignored) is the original naming-session brief; its content now lives
+  in the docs above.
 
 ## Status
 
-Nothing is built yet. The first brainstorm is done: its design is
-`docs/superpowers/specs/2026-12-11-first-version-design.md`. The owner chose to build the
-real game from the start and adjust from play on the deployed GitHub Pages build, not to
-prototype in `proto/` first.
+Milestone 1 (site building) is built on `feat/m1-site`: shell, save layer, a three-level site
+with rush, demolish and excavate, a real-time clock capped at 24 h away, and two channels
+(release `redact`, testing `redact-testing`). Not built yet, in order: SCP-999 with staff and
+tests (funding income), incidents and the site report, SCP-049 and SCP-106 with breach cards.
+See `docs/game-design.md`. Release `master` is pushed only on the owner's go-ahead; the testing
+repo takes the work branch freely during a plan.
 
-## Stack (planned, same as the siblings)
+## Stack (same as the siblings)
 
 - Vanilla HTML, CSS and ES modules. No frameworks, no dependencies, no build step.
 - Game rules in pure modules (no DOM, no storage); the UI renders, animates and saves.
@@ -42,14 +45,13 @@ prototype in `proto/` first.
   settings, install warning). Splice and Override have generated music (`src/music.js`,
   `src/audio.js`), play logs and a balance bot (`tools/sim.mjs`).
 
-## Commands (planned)
+## Commands
 
-- Run: `python3 tools/serve.py` on port 8083 (copy Farreach's, which sends
-  `Cache-Control: no-store`) and open http://localhost:8083/. `file://` does not work
+- Run: `python3 tools/serve.py` on port 8083 (sends `Cache-Control: no-store`) and open http://localhost:8083/. `file://` does not work
   (ES modules). Avoid ports 8000, 8080, 8081 and 8082: the siblings' service workers
   control them.
 - Test: `node --test` (not `node --test tests/`).
-- Balance: a `tools/sim.mjs` once there are rules worth simulating.
+- Balance: a `tools/sim.mjs` once there are rules worth simulating (not yet).
 
 ## Working rules
 
