@@ -1,0 +1,10 @@
+:root {
+  --bg: #0d1117;
+  --ink: #e8e4d8;
+  --pad: 16px;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; }
+body { margin: 0; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+[hidden] { display: none !important; }
+#app { padding: var(--pad); }
