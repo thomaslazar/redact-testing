@@ -3,7 +3,7 @@
 :root {
   --bg: #0d1117; --ink: #e8e4d8; --muted: #8b949e; --line: #30363d; --panel: #161b22; --accent: #58a6c9;
   --grid: rgba(88, 166, 201, .22); --paper: #e8e4d8; --type: #111; --mono: 'Plex Mono', ui-monospace, monospace;
-  --pad: 16px;
+  --pad: 16px; --bad: #e5534b;
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.4; }
@@ -43,6 +43,16 @@ select, textarea { display: block; width: 100%; min-height: 44px; margin: 0 0 va
 .grid .lift b { font-size: 1.6rem; font-weight: 400; }
 .grid .room small { font-size: .62rem; line-height: 1.1; text-align: center; color: var(--muted); }
 .grid .room.building { border-style: dashed; background: repeating-linear-gradient(45deg, transparent 0 5px, var(--grid) 5px 7px); }
+/* plan mode: new rooms dashed, moved rooms double-lined, rule breaks red, rooms left out of the draft faint and crossed out */
+.grid .room.new { border-style: dashed; background: none; }
+.grid .room.moved { border-style: double; border-width: 4px; }
+.grid .room.bad { border-color: var(--bad); }
+.grid .room.moving { opacity: .4; pointer-events: none; }
+.grid .room.gone { opacity: .35; pointer-events: none; border-color: var(--muted); background: linear-gradient(to top right, transparent calc(50% - 1px), var(--muted) 50%, transparent calc(50% + 1px)); }
+.grid .room.gone b { text-decoration: line-through; }
+.plan { font-family: var(--mono); }
+.plan h2 { margin-top: 0; }
+.plan .sums { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; }
 .back { margin-top: var(--pad); }
 /* documents and sheets: typewritten pages */
 .page { padding: var(--pad); font-family: var(--mono); color: var(--type); background: var(--paper); }

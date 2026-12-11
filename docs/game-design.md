@@ -74,6 +74,28 @@ Built (M1).
 - **Excavate.** Level -2 costs 800 funding and takes 240 minutes. Rooms can go there once dug.
 - **Rooms do nothing yet** beyond existing. Their jobs arrive in later milestones.
 
+### Plan mode
+
+Built (`feat/plan-mode`). Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
+
+- A Plan button next to the level tabs opens a draft: a copy of the layout, kept in the save
+  until confirmed or discarded. Levels can be switched while planning.
+- In the draft the player adds rooms, moves rooms (also to another level their zone allows)
+  and removes rooms. Fixed rooms cannot be moved or removed. While editing, only overlap, grid,
+  zone and open-level rules apply; the connection rule and funding are checked on confirm.
+- The grid shows the draft: new rooms dashed, moved rooms double-lined, removed rooms faint
+  and crossed out, rule breaks in red. A summary shows new rooms + relocation - refunds = net
+  and why Confirm is off.
+- **Relocation** of a finished room costs a quarter of its price and a quarter of its build
+  time, both rounded up (`ceil(cost / 4)`, `ceil(mins / 4)`). The room is under construction
+  until then and can be rushed. Moving a room still being built is free and keeps its time.
+- **Confirm** needs every draft room linked to its level's elevator, a change from the site,
+  and funding for the net. New rooms start building, moved rooms start relocating, removed
+  rooms pay the demolish refund, and the net is charged at once. Prices follow the site at the
+  moment of confirming. **Discard** drops the draft.
+- Site time runs while planning. Rush and excavation still work; the normal build sheet and
+  demolish are not offered while a draft is open.
+
 ### Fixed values
 
 | Name | Value |
@@ -85,6 +107,7 @@ Built (M1).
 | Dig level -2 | `DIG = { cost: 800, mins: 240 }` |
 | Rush price | `ceil(minutesLeft / 2)` funding, minimum 1 |
 | Demolish refund | finished: `floor(cost / 2)`; unfinished: full cost |
+| Relocation (plan mode) | `ceil(cost / 4)` funding and `ceil(mins / 4)` minutes; free while unfinished |
 | Away cap | `CAP_MS = 86_400_000` (24 hours) |
 
 Zones: `surface` is depth 0 only, `under` is depth -1 or -2, `deep` is depth -2 only.
@@ -258,3 +281,6 @@ people. Add `tools/sim.mjs` once the economy runs.
 - 2026-12-11: after a backwards clock jump, no time is applied and site time resumes from
   the corrected clock (replaces waiting until the clock passes the old time).
 - 2026-12-11: two channels, release and testing, with separate prefixes.
+- 2026-12-11: plan mode: a draft layout in the save, checked once on confirm. Relocation
+  costs a quarter of the room's price and build time, rounded up. While a draft is open,
+  build and demolish go through the draft; rush and excavation stay.

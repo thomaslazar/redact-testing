@@ -1,13 +1,15 @@
 // The site screen: funding and clock, level tabs, the 6×6 grid, and bottom sheets to build, rush and demolish.
+// Plan mode (doc.plan set) draws the draft instead, with a summary bar; build and demolish give way to the draft's add, move and remove.
 // drawSite returns update(doc): the per-second tick refreshes, in place, only what shows time.
 import { GRID, DEPTHS, DIG, ROOMS } from './data/site.js';
 import { open, built, roomAt, whyNot, place, minsLeft, rushCost, rush, whyNotRemove, remove, dig, digMinsLeft, rushDig } from './site.js';
+import { startPlan, whyNotPut, planAdd, planMove, planRemove, summary, applyPlan } from './plan.js';
 import { t } from './i18n.js';
 
 // rule errors (Error(reason) or a whyNot reason) in words; ui.js uses it for toasts
 export const ERR = {
   level: () => t('errLevel'), zone: () => t('errZone'), bounds: () => t('errBounds'), taken: () => t('errTaken'), link: () => t('errLink'),
-  funds: () => t('errFunds'), built: () => t('errBuilt'), dug: () => t('errDug'), fixed: () => t('errFixed'), missing: () => t('errMissing'),
+  funds: () => t('errFunds'), built: () => t('errBuilt'), dug: () => t('errDug'), fixed: () => t('errFixed'), missing: () => t('errMissing'), same: () => t('errSame'),
 };
 // short labels on the grid; the elevator is drawn as ▣
 const TAG = {
@@ -25,8 +27,10 @@ let depth = -1, saveId = null;   // the level shown, kept across redraws of the 
 
 export function drawSite(root, ctx) {
   if (ctx.doc.id !== saveId) { saveId = ctx.doc.id; depth = -1; }
-  let doc = ctx.doc, live = [], sheetLive = [], shown;   // live: refreshers for the level shown; shown: was it open when drawn
+  let doc = ctx.doc, live = [], sheetLive = [], shown, moving = null;   // live: refreshers for the level shown; shown: was it open when drawn; moving: draft room id being moved (UI only)
   const on = f => ctx.act(d => ({ ...d, site: f(d.site) }));
+  const onPlan = f => ctx.act(d => ({ ...d, plan: f(d.site, d.plan) }));
+  const tap = (x, y) => moving ? onPlan((s, p) => planMove(s, p, moving, depth, x, y))() : buildSheet(x, y);
 
   const funding = el('span'), clock = el('span'), hud = el('div', 'site-hud');
   hud.append(funding, clock);
@@ -36,32 +40,63 @@ export function drawSite(root, ctx) {
     clock.textContent = t('siteClock', { day: Math.floor(s.t / DAY) + 1, time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` });
   };
   const tabs = el('div', 'tabs');
-  tabs.append(...DEPTHS.map(d => btn(d ? t('levelN', { n: d }) : t('levelSurface'), () => { depth = d; body(); })));
+  tabs.append(...DEPTHS.map(d => btn(d ? t('levelN', { n: d }) : t('levelSurface'), () => { depth = d; body(); })),
+    ...(doc.plan ? [] : [btn(t('plan'), ctx.act(d => ({ ...d, plan: startPlan(d.site) })))]));
   const main = el('div');
 
   function body() {
     DEPTHS.forEach((d, i) => tabs.children[i].setAttribute('aria-pressed', d === depth));
     live = []; shown = open(doc.site, depth);
-    main.replaceChildren(shown ? grid() : excavation());
+    main.replaceChildren(shown ? grid() : excavation(), ...(doc.plan ? [planBar()] : []));
     live.forEach(f => f());
   }
 
+  // in plan mode the draft rooms are drawn; site rooms left out of the draft show faint and crossed out, under the empty tiles
   function grid() {
-    const g = el('div', 'grid'), s = doc.site, at = (b, x, y, w = 1, h = 1) => { b.style.gridArea = `${y + 1} / ${x + 1} / span ${h} / span ${w}`; return b; };
-    for (let y = 0; y < GRID.h; y++) for (let x = 0; x < GRID.w; x++)
-      if (!roomAt(s, depth, x, y)) g.append(at(btn('', () => buildSheet(x, y), 'tile'), x, y));
-    for (const b of g.children) b.setAttribute('aria-label', t('tileEmpty'));
-    for (const r of s.rooms.filter(r => r.depth === depth)) {
-      const def = ROOMS[r.type], b = at(btn('', () => roomSheet(r), r.type === 'elevator' ? 'room lift' : 'room'), r.x, r.y, def.w, def.h), left = el('small');
+    const g = el('div', 'grid'), s = doc.site, p = doc.plan, at = (b, x, y, w = 1, h = 1) => { b.style.gridArea = `${y + 1} / ${x + 1} / span ${h} / span ${w}`; return b; };
+    const old = new Map(s.rooms.map(r => [r.id, r])), bad = p ? summary(s, p).bad : {}, rooms = (p ?? s).rooms.filter(r => r.depth === depth);
+    if (p) for (const o of s.rooms.filter(o => o.depth === depth && !p.rooms.some(r => r.id === o.id))) {
+      const d = el('div', 'room gone');
+      d.setAttribute('role', 'img'); d.setAttribute('aria-label', t('tileRemoved', { name: t(ROOMS[o.type].nameKey) }));
+      d.append(el('b', '', TAG[o.type]()));
+      g.append(at(d, o.x, o.y, ROOMS[o.type].w, ROOMS[o.type].h));
+    }
+    for (let y = 0; y < GRID.h; y++) for (let x = 0; x < GRID.w; x++) if (!roomAt({ rooms: rooms.filter(r => r.id !== moving) }, depth, x, y)) {
+      const b = btn('', () => tap(x, y), 'tile');
+      b.setAttribute('aria-label', t('tileEmpty'));
+      g.append(at(b, x, y));
+    }
+    for (const r of rooms) {
+      const def = ROOMS[r.type], o = p ? old.get(r.id) : r, moved = !!(o && p) && (o.depth !== r.depth || o.x !== r.x || o.y !== r.y);
+      // move mode: the tapped tile of this room is the target (keyboard clicks have no position: its top-left)
+      const pick = e => { const k = b.getBoundingClientRect(), cell = (v, n) => Math.max(0, Math.min(n - 1, Math.floor(v * n))); tap(r.x + cell((e.clientX - k.left) / k.width, def.w), r.y + cell((e.clientY - k.top) / k.height, def.h)); };
+      const b = at(btn('', e => moving ? pick(e) : p ? planSheet(r) : roomSheet(r), r.type === 'elevator' ? 'room lift' : 'room'), r.x, r.y, def.w, def.h), left = el('small');
+      b.classList.toggle('new', !!p && !o);
+      b.classList.toggle('moved', moved);
+      b.classList.toggle('bad', !!bad[r.id]);
+      b.classList.toggle('moving', r.id === moving);
       b.append(el('b', '', r.type === 'elevator' ? '▣' : TAG[r.type]()), left);
       live.push(() => {
-        const m = minsLeft(doc.site, r), name = t(def.nameKey);
+        const m = o ? minsLeft(doc.site, o) : 0, name = t(def.nameKey);
         b.classList.toggle('building', m > 0); left.textContent = m ? dur(m) : '';
-        b.setAttribute('aria-label', m ? t('tileBuilding', { name, time: dur(m) }) : name);
+        b.setAttribute('aria-label', [m ? t('tileBuilding', { name, time: dur(m) }) : name, ...(p && !o ? [t('tilePlanned')] : []), ...(moved ? [t('tileMoved')] : []), ...(bad[r.id] ? [ERR[bad[r.id]]()] : [])].join('. '));
       });
       g.append(b);
     }
     return g;
+  }
+
+  // the draft's sums and the reason Confirm is off, refreshed every second: refunds and fees follow the site as rooms finish
+  function planBar() {
+    const box = el('div', 'plan'), sums = el('p', 'sums'), why = el('p', 'reason'), ok = btn(t('planConfirm'), ctx.act(d => ({ ...d, site: applyPlan(d.site, d.plan), plan: null })));
+    live.push(() => {
+      if (!doc.plan) return;   // a tick can bring the confirmed or discarded doc before act's redraw replaces this view
+      const m = summary(doc.site, doc.plan);
+      sums.replaceChildren(...[t('planCost', { n: num(m.cost) }), t('planFees', { n: num(m.fees) }), t('planRefunds', { n: num(m.refunds) }), t('planNet', { n: num(m.net) })].map(x => el('span', '', x)));
+      why.textContent = m.why ? ERR[m.why]() : ''; ok.disabled = !!m.why;
+    });
+    box.append(...(moving ? [el('p', 'reason', t('planMoveHint')), btn(t('cancel'), () => { moving = null; body(); })] : []), el('h2', '', t('planTitle')), sums, why, ok, btn(t('planDiscard'), ctx.act(d => ({ ...d, plan: null }))));
+    return box;
   }
 
   function excavation() {
@@ -87,30 +122,46 @@ export function drawSite(root, ctx) {
     ctx.fresh(); opener = document.activeElement; wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f()); p.focus();
   };
 
+  // plan mode: the draft's add, with only the edit rules (no link, no funding)
   function buildSheet(x, y) {
     sheetLive = [];
-    const s = doc.site;
-    sheet(el('h2', '', t('buildTitle')), ...Object.entries(ROOMS).map(([type, d]) => [type, d, whyNot(s, type, depth, x, y)]).filter(([, , why]) => why !== 'zone').map(([type, d, why]) => {
-      const b = btn('', on(s => place(s, type, depth, x, y)), 'pick');
+    const s = doc.site, p = doc.plan, whyOf = type => p ? whyNotPut(s, p, type, depth, x, y) : whyNot(s, type, depth, x, y);
+    sheet(el('h2', '', p ? t('planAddTitle') : t('buildTitle')), ...Object.entries(ROOMS).map(([type, d]) => [type, d, whyOf(type)]).filter(([, , why]) => why !== 'zone' && why !== 'fixed').map(([type, d, why]) => {
+      const b = btn('', p ? onPlan((s, p) => planAdd(s, p, type, depth, x, y)) : on(s => place(s, type, depth, x, y)), 'pick');
       b.disabled = !!why;
       b.append(el('b', '', t(d.nameKey)), el('span', '', t('costTime', { cost: num(d.cost), time: dur(d.mins) })), el('small', '', t(d.descKey)), ...(why ? [el('em', '', ERR[why]())] : []));
       return b;
     }));
   }
 
-  function roomSheet(r) {
-    sheetLive = [];
-    const d = ROOMS[r.type], head = [el('h2', '', t(d.nameKey)), el('p', '', t(d.descKey))];
-    if (d.fixed) return sheet(...head);
-    const state = el('p'), rb = btn('', on(s => rush(s, r.id))), db = btn('', on(s => remove(s, r.id))), why = whyNotRemove(doc.site, r.id);
-    db.disabled = !!why;
+  // a site room's state and its rush button
+  const rushRow = r => {
+    const state = el('p'), rb = btn('', on(s => rush(s, r.id)));
     sheetLive.push(() => {
       const s = doc.site, m = minsLeft(s, r), c = rushCost(m);
       state.textContent = m ? t('buildingLeft', { time: dur(m) }) : t('roomReady');
       Object.assign(rb, { hidden: !m, textContent: t('rush', { n: num(c) }), disabled: s.funding < c });
-      db.textContent = t('demolish', { n: num(built(s, r) ? Math.floor(d.cost / 2) : d.cost) });
     });
-    sheet(...head, state, rb, db, ...(why ? [el('p', 'reason', ERR[why]())] : []));
+    return [state, rb];
+  };
+
+  function roomSheet(r) {
+    sheetLive = [];
+    const d = ROOMS[r.type], head = [el('h2', '', t(d.nameKey)), el('p', '', t(d.descKey))];
+    if (d.fixed) return sheet(...head);
+    const db = btn('', on(s => remove(s, r.id))), why = whyNotRemove(doc.site, r.id);
+    db.disabled = !!why;
+    sheetLive.push(() => { db.textContent = t('demolish', { n: num(built(doc.site, r) ? Math.floor(d.cost / 2) : d.cost) }); });
+    sheet(...head, ...rushRow(r), db, ...(why ? [el('p', 'reason', ERR[why]())] : []));
+  }
+
+  // a draft room: move or remove it, rush it if it is a site room under construction; fixed rooms show their name only
+  function planSheet(r) {
+    sheetLive = [];
+    const d = ROOMS[r.type], o = doc.site.rooms.find(o => o.id === r.id), why = summary(doc.site, doc.plan).bad[r.id];
+    const head = [el('h2', '', t(d.nameKey)), ...(why ? [el('p', 'reason', ERR[why]())] : [])];
+    if (d.fixed) return sheet(...head);
+    sheet(...head, ...(o ? rushRow(o) : []), btn(t('planMove'), () => { close(); moving = r.id; body(); }), btn(t('planRemove'), onPlan((s, p) => planRemove(p, r.id))));
   }
 
   const update = d => { doc = d; tick(); if (open(d.site, depth) !== shown) body(); else live.forEach(f => f()); sheetLive.forEach(f => f()); };

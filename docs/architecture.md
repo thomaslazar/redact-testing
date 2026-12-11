@@ -19,6 +19,7 @@ data in `src/data/`, and all visible text is in `lang/` (data refers to text by 
 | `src/channel.js` | `CHANNEL` and `PREFIX` for release or testing |
 | `src/data/site.js` | grid, depths, start funding, dig, room definitions, fixed rooms |
 | `src/site.js` | pure site rules: placement, connection, build, rush, demolish, dig, validation |
+| `src/plan.js` | pure plan mode rules: draft edits, summary, confirm (`applyPlan`), `validPlan` |
 | `src/time.js` | `elapsed` and `catchUp`: the 24-hour cap and clock-jump rule |
 | `src/save.js` | save document, `validSave`, `migrate`, save codes, backup counter |
 | `src/store.js` | `IdbStore` and `MemoryStore`, `loadSave`, `commit` with `.prev`, `wipe` |
@@ -27,7 +28,7 @@ data in `src/data/`, and all visible text is in `lang/` (data refers to text by 
 | `src/platform.js` | install state, persistent storage, share and download files |
 | `src/rng.js` | seeded PRNG |
 | `src/ui.js` | shell: title, settings, install warning, saves, tick loop |
-| `src/siteview.js` | renders the site grid and its actions |
+| `src/siteview.js` | renders the site grid and its actions, and plan mode (draft grid, summary bar) |
 | `lang/` | `languages.json`, `en.json`, `de.json` (flat keys) |
 | `tools/serve.py` | local server on port 8083 with `Cache-Control: no-store` |
 | `tools/mark-testing.mjs` | rewrites a collected site dir into the testing build |
@@ -50,16 +51,24 @@ The workflow collects the site files and, when it runs in `thomaslazar/redact-te
 names "Redact Testing", and the red icons in `icons/testing/`. The title screen and install card
 show a TESTING mark.
 
-## Save schema v1
+## Save schema v2
 
 One document per slot (`main`, plus `main.prev` and `main.bad`), stored in IndexedDB database
 `<PREFIX>saves`:
 
 ```
-{ v: 1, id, created, saved, real, seed, sessions, backedUp,
+{ v: 2, id, created, saved, real, seed, sessions, backedUp,
   site: { t, funding, dug: { '-2': null | t }, rooms: [{ id, type, depth, x, y, done }], next },
+  plan: null | { rooms: [{ id, type, depth, x, y }], next },
   flags: {} }
 ```
+
+- `plan` is the plan mode draft, or `null` when no plan is open. Draft rooms keep their site
+  id (`r<n>`) or get a draft id (`n<k>`, `k < plan.next`). A site room missing from the draft
+  is removed on confirm, so while a draft is open the UI offers no normal build or demolish
+  (rush and excavation stay). `validPlan` checks an imported draft against its site: known
+  types, matching ids, grid bounds, no overlap, fixed rooms unchanged.
+- Migration 1 to 2 adds `plan: null`.
 
 - `real` is the last seen real time in ms; `site.t` is site time in ms.
 - `done` and `dug['-2']` are site-time ms when the work finishes.
