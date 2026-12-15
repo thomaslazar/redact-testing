@@ -71,6 +71,17 @@ The testing build's site screen also has +1 h and +1 day buttons next to the lev
 advance site time (`ops.advance`) without touching the wall clock, so timers, payday and the
 D-class batch can be checked at once. The release never shows them.
 
+## iPhone status bar
+
+`index.html` sets `apple-mobile-web-app-status-bar-style` to `black`, not `black-translucent`.
+With `black-translucent` the installed app draws under the status bar, and iOS 26 lays its
+Liquid Glass edge blur over the top of the page; the app also launches one status bar short,
+leaving a dark band at the bottom. With `black` the page starts below an opaque bar and fills
+the screen. iOS reads this tag only when the app is added to the Home Screen, so a change needs
+a reinstall (export the save first: removing a Home Screen app deletes its storage).
+`viewport-fit=cover` and the `env(safe-area-inset-*)` paddings stay for landscape and the home
+indicator.
+
 ## Save schema v3
 
 One document per slot (`main`, plus `main.prev` and `main.bad`), stored in IndexedDB database
