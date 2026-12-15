@@ -1,7 +1,7 @@
 // Plan rules: a draft layout edited freely, then confirmed as one change. Pure: never mutates a site or plan.
 // Plan rooms keep their site id (r<n>) or get a draft id (n<k>); the link rule and funding are checked only on confirm.
 import { GRID, DEPTHS, ROOMS } from './data/site.js';
-import { ZONES, tiles, covers, linked, open, built, refund, short, occupied } from './site.js';
+import { ZONES, tiles, covers, linked, open, built, refund, short, occupied, unpost } from './site.js';
 
 const MIN = 60000;
 const fail = reason => { throw new Error(reason) };
@@ -80,7 +80,8 @@ export function applyPlan(site, plan) {
     if (!built(site, o)) return { ...o, depth: r.depth, x: r.x, y: r.y };
     return { ...o, depth: r.depth, x: r.x, y: r.y, done: site.t + Math.ceil(mins / 4) * MIN, moved: true };
   });
-  return { ...site, funding: site.funding - net, next, rooms };
+  const gone = site.rooms.filter(o => !rooms.some(r => r.id === o.id && !moved(o, r))).map(o => o.id);
+  return unpost({ ...site, funding: site.funding - net, next, rooms }, gone);
 }
 
 // Trust boundary for imported saves: never throws, returns false on junk.

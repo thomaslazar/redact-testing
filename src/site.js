@@ -9,7 +9,7 @@ export const ZONES = { all: () => true, surface: d => d === 0, under: d => d < 0
 export const newSite = () => ({
   t: 0, funding: START_FUNDING, dug: { '-2': null },
   rooms: FIXED.map((f, i) => ({ id: 'r' + (i + 1), ...f, done: 0 })), next: FIXED.length + 1,
-  research: 0, staff: [], held: [], tests: [], files: {}, log: [], reqs: 0, sn: 1,
+  research: 0, staff: [], held: [], tests: [], files: {}, log: [], reqs: 0, sn: 1, incidents: [],
 });
 
 export const open = (site, depth) => depth === 0 || depth === -1 || (depth === -2 && site.dug['-2'] !== null && site.dug['-2'] <= site.t);
@@ -68,9 +68,11 @@ export const beds = (site, rooms = site.rooms) => {
 };
 export const short = (site, rooms) => {
   const b = beds(site, rooms), n = k => site.staff.filter(s => s.kind === k).length;
-  return b.staff < n('researcher') || b.dclass < n('dclass');
+  return b.staff < n('researcher') + n('security') || b.dclass < n('dclass');
 };
 export const occupied = (site, roomId) => site.held.some(h => h.room === roomId);
+// guards of removed or relocated security posts stand down; researchers' at is an anomaly id, never a room id
+export const unpost = (site, roomIds) => ({ ...site, staff: site.staff.map(s => s.kind === 'security' && roomIds.includes(s.at) ? { ...s, at: null } : s) });
 
 export function whyNotRemove(site, roomId) {
   const room = get(site, roomId);
@@ -85,7 +87,7 @@ export function remove(site, roomId) {
   const why = whyNotRemove(site, roomId);
   if (why) fail(why);
   const room = get(site, roomId);
-  return { ...site, funding: site.funding + refund(site, room), rooms: site.rooms.filter(r => r !== room) };
+  return unpost({ ...site, funding: site.funding + refund(site, room), rooms: site.rooms.filter(r => r !== room) }, [roomId]);
 }
 
 export function dig(site) {

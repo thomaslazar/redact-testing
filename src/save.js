@@ -2,7 +2,7 @@
 import { newSite, validSite } from './site.js';
 import { validPlan } from './plan.js';
 import { validOps } from './ops.js';
-export const CURRENT = 3;
+export const CURRENT = 4;
 const PREFIX = 'RD1.';
 const hex = n => (n >>> 0).toString(16).padStart(8, '0');
 
@@ -20,6 +20,7 @@ export const validSave = d => obj(d) && d.v === CURRENT && /^[0-9a-f]{16}$/.test
 export const MIGRATIONS = {
   1: d => ({ ...d, v: 2, plan: null }),
   2: d => ({ ...d, v: 3, site: { ...d.site, research: 0, staff: [], held: [], tests: [], files: {}, log: [], reqs: 0, sn: 1 } }),
+  3: d => ({ ...d, v: 4, site: { ...d.site, staff: d.site.staff.map(s => ({ ...s, hurt: null })), incidents: [] } }),
 }; // from-version -> doc => doc at from-version + 1
 
 export const migrate = d => {

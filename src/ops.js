@@ -1,5 +1,5 @@
 // Operations rules: staff, beds, the economy and the event-stepping clock. Pure: never mutates a site.
-import { built, beds, rushCost } from './site.js';
+import { built, beds, rushCost, tiles } from './site.js';
 import { STAFF, CAP, DCLASS } from './data/ops.js';
 import { ANOMALIES } from './data/anomalies.js';
 import { rngFor } from './rng.js';
@@ -7,30 +7,32 @@ import { rngFor } from './rng.js';
 export { beds };
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const CODE = 0xc0de;   // seed stream for staff codes
-const R = 'researcher', D = 'dclass';
+const R = 'researcher', D = 'dclass', G = 'security';
 const fail = reason => { throw new Error(reason) };
 const count = (site, kind) => site.staff.filter(s => s.kind === kind).length;
 
 export const cap = site => CAP.base + CAP.perOffice * site.rooms.filter(r => r.type === 'offices' && built(site, r)).length;
 export const present = (site, s) => s.arrive <= site.t;
+// hurt staff heal on their own once site time passes s.hurt
+export const able = (site, s) => present(site, s) && !(s.hurt > site.t);
 
 // codes depend only on seed and serial number, so replays give the same people
 const person = (site, seed, kind, arrive) =>
-  ({ id: 's' + site.sn, kind, code: 1000 + Math.floor(rngFor(seed, CODE, site.sn)() * 9000), rank: 1, at: null, arrive });
+  ({ id: 's' + site.sn, kind, code: 1000 + Math.floor(rngFor(seed, CODE, site.sn)() * 9000), rank: 1, at: null, arrive, hurt: null });
 const add = (site, seed, kind, arrive) => ({ ...site, sn: site.sn + 1, staff: [...site.staff, person(site, seed, kind, arrive)] });
 
 // pending hires count toward beds and cap
-export function whyNotHire(site) {
-  const n = count(site, R);
+export function whyNotHire(site, kind = R) {
+  const n = count(site, R) + count(site, G);
   if (beds(site).staff <= n) return 'beds';
   if (cap(site) <= n) return 'cap';
-  return site.funding < STAFF.researcher.hire ? 'funds' : null;
+  return site.funding < STAFF[kind].hire ? 'funds' : null;
 }
-export function hire(site, seed) {
-  const why = whyNotHire(site);
+export function hire(site, seed, kind = R) {
+  const why = whyNotHire(site, kind);
   if (why) fail(why);
-  const { hire: cost, mins } = STAFF.researcher;
-  return add({ ...site, funding: site.funding - cost }, seed, R, site.t + mins * MIN);
+  const { hire: cost, mins } = STAFF[kind];
+  return add({ ...site, funding: site.funding - cost }, seed, kind, site.t + mins * MIN);
 }
 
 export const requisitionCost = site => DCLASS.req.base + DCLASS.req.step * site.reqs;
@@ -51,15 +53,37 @@ export function assign(site, staffId, anomalyId) {
   const s = site.staff.find(s => s.id === staffId && s.kind === R) ?? fail('missing');
   if (anomalyId !== null && !isHeld(site, anomalyId)) fail('missing');
   if (!present(site, s)) fail('arriving');
+  if (anomalyId !== null && !able(site, s)) fail('hurt');
   if (site.tests.some(x => x.staff === staffId)) fail('busy');
   if (anomalyId !== null && s.at !== anomalyId && assigned(site, anomalyId).length >= ANOMALIES[anomalyId].maxStudy) fail('full');
   return { ...site, staff: site.staff.map(o => o === s ? { ...o, at: anomalyId } : o) };
 }
 
-// may push funding below zero; nothing else may
+// Guard posts: a security guard stands at a finished (or relocating) security room, at most 2 per post.
+const GUARDS = 2, REACH = 2;
+const isPost = (site, r) => r?.type === G && (built(site, r) || r.moved === true);
+const guardsAt = (site, roomId) => site.staff.filter(s => s.kind === G && s.at === roomId);
+export const posts = site => site.rooms.filter(r => isPost(site, r)).map(r => ({ room: r.id, guards: guardsAt(site, r.id).map(s => s.id) }));
+export function guard(site, staffId, roomId) {
+  const s = site.staff.find(s => s.id === staffId && s.kind === G) ?? fail('missing');
+  if (roomId !== null && !isPost(site, site.rooms.find(r => r.id === roomId))) fail('missing');
+  if (!present(site, s)) fail('arriving');
+  if (roomId !== null && !able(site, s)) fail('hurt');
+  if (roomId !== null && s.at !== roomId && guardsAt(site, roomId).length >= GUARDS) fail('full');
+  return { ...site, staff: site.staff.map(o => o === s ? { ...o, at: roomId } : o) };
+}
+// a room is covered by a post on its level with an able guard, within Manhattan distance 2 tile to tile
+export function covered(site, roomId) {
+  const room = site.rooms.find(r => r.id === roomId);
+  if (!room) return false;
+  const near = p => tiles(p).some(([x, y]) => tiles(room).some(([u, v]) => Math.abs(x - u) + Math.abs(y - v) <= REACH));
+  return site.rooms.some(p => p.depth === room.depth && isPost(site, p) && guardsAt(site, p.id).some(s => able(site, s)) && near(p));
+}
+
+// may push funding below zero; nothing else may. Hurt staff are paid too.
 export const payday = site => ({ ...site, funding: site.funding
   + site.held.reduce((n, h) => n + ANOMALIES[h.anomaly].allowance, 0)
-  - STAFF.researcher.salary * site.staff.filter(s => s.kind === R && present(site, s)).length });
+  - site.staff.filter(s => s.kind !== D && present(site, s)).reduce((n, s) => n + STAFF[s.kind].salary, 0) });
 
 // Intake: every anomaly in data that is not held waits as a transfer request.
 const known = a => Object.hasOwn(ANOMALIES, a);
@@ -89,8 +113,8 @@ export function transfer(site, anomaly) {
 
 // Test orders: one running test per anomaly, a built lab, a free assigned researcher and the test's D-class.
 const testing = site => new Set(site.tests.flatMap(x => [x.staff, ...x.dclass]));
-const freeR = (site, a) => assigned(site, a).filter(s => present(site, s) && !testing(site).has(s.id));
-const freeD = site => site.staff.filter(s => s.kind === D && present(site, s) && !testing(site).has(s.id));
+const freeR = (site, a) => assigned(site, a).filter(s => able(site, s) && !testing(site).has(s.id));
+const freeD = site => site.staff.filter(s => s.kind === D && able(site, s) && !testing(site).has(s.id));
 const testDef = (a, id) => known(a) ? ANOMALIES[a].tests.find(x => x.id === id) : undefined;
 export function whyNotTest(site, anomaly, testId) {
   const def = testDef(anomaly, testId);
@@ -132,11 +156,11 @@ const finish = (site, x, seed) => {
     files: { ...site.files, [x.anomaly]: { ...f, read: f.read.includes(def.section) ? f.read : [...f.read, def.section], runs: f.runs + 1 } },
     log: [...site.log, { t: site.t, anomaly: x.anomaly, test: x.test, outcome: out.key }].slice(-50) };
 };
-// each present researcher assigned to an anomaly and not running a test adds its study
+// each able researcher assigned to an anomaly and not running a test adds its study
 const study = site => {
   const busy = testing(site);
   let s = site;
-  for (const p of site.staff) if (p.kind === R && p.at !== null && present(site, p) && !busy.has(p.id)) {
+  for (const p of site.staff) if (p.kind === R && p.at !== null && able(site, p) && !busy.has(p.id)) {
     const n = ANOMALIES[p.at].study, f = s.files[p.at] ?? blank;
     s = { ...s, research: s.research + n, files: { ...s.files, [p.at]: { ...f, studied: f.studied + n } } };
   }
@@ -173,8 +197,9 @@ const cnt = n => Number.isSafeInteger(n) && n >= 0;
 const uniq = xs => new Set(xs).size === xs.length;
 export const validOps = site => {
   if (!obj(site) || !Array.isArray(site.rooms) || !cnt(site.research) || !cnt(site.reqs) || !Number.isSafeInteger(site.sn) || site.sn < 1) return false;
-  const { staff, held, tests, files, log } = site;
+  const { staff, held, tests, files, log, incidents } = site;
   if (!Array.isArray(staff) || !Array.isArray(held) || !Array.isArray(tests) || !obj(files) || !Array.isArray(log) || log.length > 50) return false;
+  if (!Array.isArray(incidents) || incidents.length > 50) return false;   // entries are checked with the incident rules
   // held: known anomaly, each at most once, in its own existing room of the anomaly's cell type
   if (!held.every(h => obj(h) && known(h.anomaly) && site.rooms.some(r => r.id === h.room && r.type === ANOMALIES[h.anomaly].cell))) return false;
   if (!uniq(held.map(h => h.anomaly)) || !uniq(held.map(h => h.room))) return false;
@@ -182,9 +207,11 @@ export const validOps = site => {
   for (const s of staff) {
     if (!obj(s) || typeof s.id !== 'string' || !/^s[1-9]\d*$/.test(s.id) || +s.id.slice(1) >= site.sn || ids.has(s.id)) return false;
     ids.set(s.id, s);
-    if ((s.kind !== R && s.kind !== D) || !Number.isInteger(s.code) || s.code < 1000 || s.code > 9999 || s.rank !== 1 || !cnt(s.arrive)) return false;
-    if (s.at !== null && (s.kind !== R || !isHeld(site, s.at))) return false;
+    if (![R, D, G].includes(s.kind) || !Number.isInteger(s.code) || s.code < 1000 || s.code > 9999 || s.rank !== 1 || !cnt(s.arrive)) return false;
+    if (s.hurt !== null && !cnt(s.hurt)) return false;
+    if (s.at !== null && (s.kind === D || (s.kind === R ? !isHeld(site, s.at) : !isPost(site, site.rooms.find(r => r.id === s.at))))) return false;
   }
+  if (site.rooms.some(r => guardsAt(site, r.id).length > GUARDS)) return false;
   // tests: one per held anomaly, a known test, a present researcher assigned to it, its number of distinct present D-class
   const here = (id, kind) => ids.has(id) && ids.get(id).kind === kind && present(site, ids.get(id));
   for (const x of tests) {

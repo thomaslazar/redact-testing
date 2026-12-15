@@ -85,20 +85,21 @@ file's pinned Close does the same job inside the file.
 `viewport-fit=cover` and the `env(safe-area-inset-*)` paddings stay for landscape and the home
 indicator.
 
-## Save schema v3
+## Save schema v4
 
 One document per slot (`main`, plus `main.prev` and `main.bad`), stored in IndexedDB database
 `<PREFIX>saves`:
 
 ```
-{ v: 3, id, created, saved, real, seed, sessions, backedUp,
+{ v: 4, id, created, saved, real, seed, sessions, backedUp,
   site: { t, funding, dug: { '-2': null | t }, rooms: [{ id, type, depth, x, y, done, moved? }], next,
           research, reqs, sn,
-          staff: [{ id: 's<n>', kind: 'researcher' | 'dclass', code, rank: 1, at: anomaly | null, arrive }],
+          staff: [{ id: 's<n>', kind: 'researcher' | 'security' | 'dclass', code, rank: 1, at: anomaly | room | null, arrive, hurt: null | t }],
           held: [{ anomaly, room }],
           tests: [{ anomaly, test, staff, dclass: [staff id], done }],
           files: { [anomaly]: { read: [section id], studied, runs } },
-          log: [{ t, anomaly, test, outcome }] },
+          log: [{ t, anomaly, test, outcome }],
+          incidents: [incident] },
   plan: null | { rooms: [{ id, type, depth, x, y }], next },
   flags: {} }
 ```
@@ -106,16 +107,22 @@ One document per slot (`main`, plus `main.prev` and `main.bad`), stored in Index
 - `research` is the research balance; `reqs` the D-class requisitions since the last daily
   batch; `sn` the next staff serial (`s<n>`, `n < sn`). A staff `code` (1000 to 9999) is
   seeded by `doc.seed` and the serial. `arrive` is the site time a hire arrives; `at` the
-  anomaly a researcher studies.
+  anomaly a researcher studies, or the security room (guard post) a guard stands at. `hurt` is
+  the site time a hurt person is fit again, or `null`; nobody heals by event, `able` compares
+  it with `t`.
+- `incidents` keeps the last 50 incident records, newest last.
 - `held` maps an anomaly to its cell room; `tests` are running tests, due at `done`.
 - `files` is kept after a transfer out. `studied` counts the study research paid for the
   anomaly; `runs` counts finished tests and seeds the next outcome. `log` keeps the last 50
   entries; the text comes from the outcome's `logKey` in `src/data/anomalies.js`.
 - `validSave` calls `validOps` (in `ops.js`) after `validSite`: known anomalies in their own
-  cell type, unique staff ids below `sn`, researchers assigned only to held anomalies, tests
+  cell type, unique staff ids below `sn`, researchers assigned only to held anomalies, guards
+  only to a finished or relocating `security` room and at most 2 per post, `hurt` `null` or a
+  time, at most 50 incidents, tests
   with a known test id, a present assigned researcher and their number of distinct present
   D-class, file sections that exist, log entries with known outcomes. It never throws.
 - Migration 2 to 3 adds the new site fields, empty.
+- Migration 3 to 4 adds `hurt: null` to every staff record and `incidents: []` to the site.
 
 - `plan` is the plan mode draft, or `null` when no plan is open. Draft rooms keep their site
   id (`r<n>`) or get a draft id (`n<k>`, `k < plan.next`). A site room missing from the draft

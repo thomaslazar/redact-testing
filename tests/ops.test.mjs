@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newSite, place } from '../src/site.js';
-import { beds, cap, present, whyNotHire, hire, whyNotRequisition, requisitionCost, requisition, assign, payday, advance, validOps } from '../src/ops.js';
+import { newSite, place, remove } from '../src/site.js';
+import { startPlan, planMove, applyPlan } from '../src/plan.js';
+import { beds, cap, present, whyNotHire, hire, whyNotRequisition, requisitionCost, requisition, assign, payday, advance, validOps, able, guard, covered, posts, whyNotTest, startTest } from '../src/ops.js';
 
 const M = 60000, H = 60 * M, DAY = 24 * H, WEEK = 7 * DAY, SEED = 7;
 const deepFreeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v); return Object.freeze(o) };
@@ -25,7 +26,7 @@ test('hiring needs a built quarters, respects the cap and costs 100', () => {
   assert.equal(whyNotHire({ ...s, funding: 99 }), 'funds');
   const h = hire(s, SEED), r = h.staff[0];
   assert.equal(h.funding, s.funding - 100);
-  assert.deepEqual({ ...r, code: 0 }, { id: 's1', kind: 'researcher', code: 0, rank: 1, at: null, arrive: s.t + 60 * M });
+  assert.deepEqual({ ...r, code: 0 }, { id: 's1', kind: 'researcher', code: 0, rank: 1, at: null, arrive: s.t + 60 * M, hurt: null });
   assert.ok(r.code >= 1000 && r.code <= 9999);
   assert.equal(present(h, r), false);
   assert.equal(present(go(h, 59 * M), r), false);
@@ -117,4 +118,95 @@ test('pure', () => {
   hire(s, SEED); payday(s); go(s, WEEK);
   const d = deepFreeze(withDblock());
   requisition(d, SEED); go(d, WEEK);
+  const g = deepFreeze(guard(go(hire(guarded(), SEED, 'security'), H), 's1', 'r8'));
+  guard(g, 's1', null); covered(g, 'r9'); posts(g); remove(g, 'r8'); applyPlan(g, planMove(g, startPlan(g), 'r8', -1, 1, 2)); go(g, WEEK);
+});
+
+// quarters r7 (-1,3,2), post r8 (-1,2,1), corridors r9 (-1,2,3, distance 2) and r10 (-1,2,4, distance 3), offices r11 (0,1,1)
+const guarded = () => {
+  let s = newSite();
+  for (const [type, d, x, y] of [['quarters', -1, 3, 2], ['security', -1, 2, 1], ['corridor', -1, 2, 3], ['corridor', -1, 2, 4], ['offices', 0, 1, 1]]) s = place(s, type, d, x, y);
+  return go(s, 30 * M);
+};
+const hurt = (s, id, until) => ({ ...s, staff: s.staff.map(p => p.id === id ? { ...p, hurt: until } : p) });
+
+test('security hires need a bed, share the cap with researchers and cost 120', () => {
+  assert.equal(whyNotHire(newSite(), 'security'), 'beds');
+  const s = withQuarters();
+  assert.equal(whyNotHire({ ...s, funding: 119 }, 'security'), 'funds');
+  assert.equal(whyNotHire({ ...s, funding: 119 }), null);
+  const h = hire(s, SEED, 'security');
+  assert.equal(h.funding, s.funding - 120);
+  assert.deepEqual({ ...h.staff[0], code: 0 }, { id: 's1', kind: 'security', code: 0, rank: 1, at: null, arrive: s.t + 60 * M, hurt: null });
+  const two = hire(h, SEED);
+  assert.equal(whyNotHire(two, 'security'), 'cap');
+  assert.equal(whyNotHire(two), 'cap');
+  let g = guarded();   // cap 5, 4 beds
+  for (const k of ['security', 'researcher', 'security', 'researcher']) g = hire(g, SEED, k);
+  assert.equal(whyNotHire(g, 'security'), 'beds');
+});
+
+test('guard errors and the two-guard limit', () => {
+  let s = guarded();
+  for (let i = 0; i < 3; i++) s = hire(s, SEED, 'security');
+  s = hire(s, SEED);   // s4, a researcher
+  assert.deepEqual(s.staff.map(p => p.kind), ['security', 'security', 'security', 'researcher']);
+  assert.throws(() => guard(s, 's1', 'r8'), { message: 'arriving' });
+  s = go(s, H);
+  assert.throws(() => guard(s, 's9', 'r8'), { message: 'missing' });
+  assert.throws(() => guard(s, 's4', 'r8'), { message: 'missing' });
+  assert.throws(() => guard(s, 's1', 'r9'), { message: 'missing' });
+  assert.throws(() => guard(s, 's1', 'r99'), { message: 'missing' });
+  assert.throws(() => guard(hurt(s, 's1', s.t + H), 's1', 'r8'), { message: 'hurt' });
+  s = guard(guard(s, 's1', 'r8'), 's2', 'r8');
+  assert.deepEqual(posts(s), [{ room: 'r8', guards: ['s1', 's2'] }]);
+  assert.throws(() => guard(s, 's3', 'r8'), { message: 'full' });
+  assert.equal(guard(s, 's1', 'r8').staff[0].at, 'r8');   // already there
+  assert.deepEqual(posts(guard(s, 's1', null)), [{ room: 'r8', guards: ['s2'] }]);
+});
+
+test('coverage: distance 2 on the same level, an able guard', () => {
+  let s = hire(guarded(), SEED, 'security');
+  assert.equal(covered(s, 'r9'), false);
+  s = guard(go(s, H), 's1', 'r8');
+  assert.equal(able(s, s.staff[0]), true);
+  assert.equal(covered(s, 'r8'), true);
+  assert.equal(covered(s, 'r9'), true);
+  assert.equal(covered(s, 'r10'), false);
+  assert.equal(covered(s, 'r4'), false);   // admin, right above the post
+  assert.equal(covered(s, 'r99'), false);
+  const h = hurt(s, 's1', s.t + 30 * M);
+  assert.equal(able(h, h.staff[0]), false);
+  assert.equal(covered(h, 'r9'), false);
+  assert.equal(covered(go(h, 30 * M), 'r9'), true);   // healed without an event
+  const late = { ...s, staff: s.staff.map(p => ({ ...p, arrive: s.t + M })) };
+  assert.equal(covered(late, 'r9'), false);
+});
+
+test('a hurt researcher neither studies, gets assigned nor starts a test, then recovers', () => {
+  const s = go(place(researchers(1), 'lab', -1, 3, 2), 60 * M);   // t = 2.5 h, lab built
+  const held = assign({ ...s, held: [{ anomaly: 'scp999', room: 'r7' }] }, 's1', 'scp999');
+  const h = hurt(held, 's1', held.t + H);   // fit again at 3.5 h
+  assert.throws(() => assign(hurt({ ...held, staff: s.staff }, 's1', s.t + H), 's1', 'scp999'), { message: 'hurt' });
+  assert.equal(whyNotTest(held, 'scp999', 'observe'), null);
+  assert.equal(whyNotTest(h, 'scp999', 'observe'), 'staff');
+  assert.throws(() => startTest(h, 'scp999', 'observe'), { message: 'staff' });
+  assert.equal(go(held, 30 * M).research, held.research + 2);
+  assert.equal(go(h, 30 * M).research, h.research);   // 3 h boundary: hurt
+  assert.equal(go(h, 90 * M).research, h.research + 2);   // 4 h boundary: fit again, no event needed
+});
+
+test('payday pays security salaries too', () => {
+  const s = go(hire(researchers(1), SEED, 'security'), H), d = go(s, DAY - s.t);
+  assert.equal(d.funding - s.funding, -90);
+  assert.equal(payday(hurt(s, 's2', s.t + DAY)).funding, s.funding - 90);   // hurt staff still get paid
+});
+
+test('demolishing or moving a post unassigns its guards', () => {
+  const s = guard(go(hire(guarded(), SEED, 'security'), H), 's1', 'r8');
+  assert.equal(remove(s, 'r8').staff[0].at, null);
+  const m = applyPlan(s, planMove(s, startPlan(s), 'r8', -1, 1, 2));
+  assert.equal(m.staff[0].at, null);
+  assert.equal(m.staff.length, 1);
+  assert.equal(applyPlan(s, planMove(s, startPlan(s), 'r10', -1, 1, 3)).staff[0].at, 'r8');   // other moves keep the post
 });
