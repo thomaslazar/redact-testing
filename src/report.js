@@ -13,7 +13,7 @@ export function report(before, after, cappedMs) {
   const dclassLost = tests.reduce((n, e) => n + ANOMALIES[e.anomaly].tests.find(d => d.id === e.test).outcomes.find(o => o.key === e.outcome).lost, 0)
     + incidents.reduce((n, i) => n + i.lost.length, 0);
   return { away: after.t - before.t, capped: cappedMs, funding: after.funding - before.funding, research: after.research - before.research,
-    dclassIn: dc(after) - dc(before) + dclassLost, dclassLost,
+    dclassIn: Math.max(0, dc(after) - dc(before) + dclassLost), dclassLost: Math.max(0, dclassLost),
     staffIn: after.staff.filter(p => p.kind !== 'dclass' && inside({ t: p.arrive })).map(p => p.id),
     hurt: [...new Set(incidents.flatMap(i => i.hurt))], tests, incidents };
 }

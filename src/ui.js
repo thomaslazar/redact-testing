@@ -76,7 +76,6 @@ async function newSite() {
 }
 
 // --- the site: drawn by siteview.js; every action catches up, applies, saves and redraws ---
-const now = () => catchUp(cur.doc, Date.now()).doc;
 const save = async () => { await commit(store, cur.doc); await reload(); if (cur.from === 'prev') toast(t('errSaveFailed')); };
 // fn: a pure doc => doc change; rule errors (Error(reason)) as a toast, anything else goes on to guard
 const act = fn => guard(async () => {
@@ -94,8 +93,13 @@ const absence = (doc, c) => {
   if (!shouldReport(c.away)) return;
   pending = pending?.id === doc.id ? { ...pending, dropped: pending.dropped + c.dropped } : { id: doc.id, before: doc.site, dropped: c.dropped };
 };
+// the one catch-up every path uses (start, tick, return, actions): cur.doc moves at once, before any await,
+// so whichever path runs first takes an absence, exactly once, and holds its report
+const now = () => { const c = catchUp(cur.doc, Date.now()); absence(cur.doc, c); return cur.doc = c.doc; };
+// the site screen is open (not the report): a held report replaces it
+const due = () => pending && update && !$('game').hidden;
 function play(same = false) {
-  cur.doc = now();
+  now();
   if (pending?.id !== cur.doc.id) pending = null;
   if (pending && !same) {
     show('game', null); update = null;
@@ -107,15 +111,14 @@ function play(same = false) {
 // real time runs on while the site is shown; saved on actions and when the page is hidden, not every tick
 setInterval(() => {
   if ($('game').hidden || !cur.doc || document.hidden) return;
-  cur.doc = now(); update?.(cur.doc);
+  now(); due() ? play() : update?.(cur.doc);
 }, 1000);
-const stash = () => { if (store && cur.doc) commit(store, cur.doc = now()).catch(() => {}); };
+const stash = () => { if (store && cur.doc) commit(store, now()).catch(() => {}); };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return stash();
   if (!store || !cur.doc) return;
-  const c = catchUp(cur.doc, Date.now());
-  absence(cur.doc, c); cur.doc = c.doc;
-  guard(save)().then(() => { if (!$('game').hidden && cur.doc) pending ? play() : update?.(cur.doc); });
+  now();
+  guard(save)().then(() => { if (!$('game').hidden && cur.doc) due() ? play() : update?.(cur.doc); });
 });
 addEventListener('pagehide', stash);
 
@@ -184,7 +187,7 @@ function worker() {
     persistOnce();
     await reload();
     rec = cur.from === 'prev';
-    if (cur.doc) { const c = catchUp(startSession(cur.doc), Date.now()); absence(cur.doc, c); await commit(store, c.doc); await reload(); }
+    if (cur.doc) { cur.doc = startSession(cur.doc); await commit(store, now()); await reload(); }
   } catch { memOnly = true; }
   menu();
   if (rec) toast(t('recovered'));

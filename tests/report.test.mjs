@@ -60,3 +60,9 @@ test('catchUp: dropped is the real time beyond the cap', () => {
   assert.equal(report(d.site, c.doc.site, c.dropped).away, CAP_MS);
   assert.equal(shouldReport(catchUp(d, R).away), false);   // a new site
 });
+
+test('report: counts never go below zero when records fell out of the capped lists', () => {
+  const r = report(before, { ...before, t: 1.5 * H, staff: before.staff.filter(p => p.kind !== 'dclass') }, 0);
+  assert.equal(r.dclassIn, 0);
+  assert.equal(r.dclassLost, 0);
+});
