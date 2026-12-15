@@ -55,6 +55,11 @@ Read before changing behaviour:
 - Every `localStorage` key, IndexedDB database and cache name starts with `redact-`; the
   GitHub Pages origin is shared with the siblings, and `sw.js` must only delete `redact-`
   caches.
+- iPhone top edge (iOS 26 blurs it otherwise, see `docs/architecture.md`): keep
+  `apple-mobile-web-app-status-bar-style` at `black` (never `black-translucent`) and keep
+  `#topbar`. Any new screen, sheet or overlay that covers the top edge needs its own opaque,
+  full-width fixed or sticky element there, like the file's pinned Close. Nothing translucent
+  or narrow at the top: no `backdrop-filter`, gradients or pills.
 - Browser checks (Playwright) run on the owner's Mac and are audible once music exists: mute
   music before any check that is not about music, and close the browser when done.
 - Conventional Commits. Ask before committing unless the owner has said otherwise for the
