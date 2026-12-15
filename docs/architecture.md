@@ -79,6 +79,9 @@ Liquid Glass edge blur over the top of the page; the app also launches one statu
 leaving a dark band at the bottom. With `black` the page starts below an opaque bar and fills
 the screen. iOS reads this tag only when the app is added to the Home Screen, so a change needs
 a reinstall (export the save first: removing a Home Screen app deletes its storage).
+Even with `black`, iOS 26 blurs the top edge unless an opaque, full-width fixed or sticky element
+sits there: `#topbar` in `index.html` is a thin strip in the page colour for that, and the
+file's pinned Close does the same job inside the file.
 `viewport-fit=cover` and the `env(safe-area-inset-*)` paddings stay for landscape and the home
 indicator.
 
