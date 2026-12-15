@@ -204,5 +204,21 @@
   "incUnrestOpen": "Unruhe in {room}, keine Wache in Reichweite. Eine Person der D-Klasse ist nicht auffindbar und gilt als verloren.",
   "incAccident": "Laborunfall bei einem Test mit {anomaly}. Forschungskraft {code} wurde verletzt und ist {n} Stunden dienstunfähig.",
   "incHugCovered": "SCP-999 hat seine Zelle verlassen, um das Personal zu begrüßen. Die Sicherheit hat es binnen Minuten zurückgebracht. Das Personal wird daran erinnert, dass Umarmungen kein zugelassenes Eindämmungsverfahren sind.",
-  "incHugOpen": "SCP-999 hat seine Zelle verlassen, um das Personal zu begrüßen, und wurde eine Weile nicht aufgehalten. Eine Stunde Forschung ging verloren. Das Personal wird daran erinnert, dass Umarmungen kein zugelassenes Eindämmungsverfahren sind."
+  "incHugOpen": "SCP-999 hat seine Zelle verlassen, um das Personal zu begrüßen, und wurde eine Weile nicht aufgehalten. Eine Stunde Forschung ging verloren. Das Personal wird daran erinnert, dass Umarmungen kein zugelassenes Eindämmungsverfahren sind.",
+  "reportTitle": "Standortbericht",
+  "reportAway": "Abwesenheit: {time}.",
+  "reportCapped": "Die Standortuhr hält nach 24 Stunden an. Weitere {time} wurden nicht erfasst.",
+  "reportNone": "Keine Vorkommnisse. Der Standort lief von selbst, was nicht als Urteil über die Leitung zu verstehen ist.",
+  "reportAccounts": "Konten",
+  "reportFunding": "Budget: {n}",
+  "reportResearch": "Forschung: {n}",
+  "reportPersonnel": "Personal",
+  "reportDclassIn": "D-Klasse erhalten: {n}",
+  "reportDclassLost": "D-Klasse verloren: {n}",
+  "reportArrivedResearcher": "Forschungskraft {code} hat den Dienst angetreten.",
+  "reportArrivedSecurity": "Sicherheitskraft {code} hat den Dienst angetreten.",
+  "reportTests": "Abgeschlossene Tests",
+  "reportIncidents": "Vorfälle",
+  "reportInjuries": "Verletzungen",
+  "reportHurt": "Personalnummer {code} wurde verletzt. Ab {when} wieder dienstfähig."
 }

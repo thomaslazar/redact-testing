@@ -39,12 +39,13 @@ test('every key used in src/ exists in en.json', () => {
 test('every en.json key is quoted somewhere in src/', () => {
   for (const k in en) assert.ok(quoted.has(k), `${k} unused`);
 });
-// Non-literal keys allowed only from data files (`.nameKey`, `.descKey`; anomalies.js also `.classKey`, `.textKey`, `.logKey`)
+// Non-literal keys allowed only from data files (`.nameKey`, `.descKey`; anomalies.js also `.classKey`, `.textKey`, `.logKey`;
+// incidents.js `memoKey`, taken into a local of that name)
 // and in plural(), whose callers pass literals.
 test('t() calls in src/ take a literal key', () => {
   for (const { f, s } of src) if (!f.pathname.endsWith('/i18n.js')) {
     for (const m of s.matchAll(/\bt\((?=\s*[^'\s)])(.{0,60})/g))
-      assert.ok(/^[\w.[\]()?\s]*?\.(nameKey|descKey|classKey|textKey|logKey)\)/.test(m[1]) || m[1].startsWith('n === 1 ? one : many,'), `${f.pathname}: t(${m[1]}`);
+      assert.ok(/^[\w.[\]()?\s]*?\.(nameKey|descKey|classKey|textKey|logKey)\)/.test(m[1]) || m[1].startsWith('memoKey,') || m[1].startsWith('n === 1 ? one : many,'), `${f.pathname}: t(${m[1]}`);
     assert.ok(!/\bplural\(\s*[^'\s]/.test(s), `${f.pathname}: plural( with a non-literal key`);
   }
 });

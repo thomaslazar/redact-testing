@@ -7,6 +7,8 @@ import { installed, persistOnce, shareOrDownload, readFile } from './platform.js
 import { CHANNEL, PREFIX } from './channel.js';
 import { catchUp } from './time.js';
 import { drawSite, ERR } from './siteview.js';
+import { shouldReport, report } from './report.js';
+import { drawReport } from './reportview.js';
 
 const $ = id => document.getElementById(id);
 const SCREENS = ['menu', 'settings', 'install', 'game'];
@@ -84,8 +86,21 @@ const act = fn => guard(async () => {
   try { await save(); } finally { play(true); }
 });
 let update = null;   // redraws the parts of the site screen that show time
+// a site report waiting to be shown: the site before the absence and the real time the cap dropped. In memory only.
+// A second absence before Continue widens the same report.
+let pending = null;
+// the catch-up c of an opened or returning doc: hold a report if it was an absence
+const absence = (doc, c) => {
+  if (!shouldReport(c.away)) return;
+  pending = pending?.id === doc.id ? { ...pending, dropped: pending.dropped + c.dropped } : { id: doc.id, before: doc.site, dropped: c.dropped };
+};
 function play(same = false) {
   cur.doc = now();
+  if (pending?.id !== cur.doc.id) pending = null;
+  if (pending && !same) {
+    show('game', null); update = null;
+    return drawReport($('game'), report(pending.before, cur.doc.site, pending.dropped), { site: cur.doc.site, done: () => { pending = null; play(); } });
+  }
   show('game', null, same);
   update = drawSite($('game'), { doc: cur.doc, t, act, fresh: () => { shownAt = performance.now(); }, toast, save: guard(save), menu });
 }
@@ -97,7 +112,10 @@ setInterval(() => {
 const stash = () => { if (store && cur.doc) commit(store, cur.doc = now()).catch(() => {}); };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return stash();
-  if (store && cur.doc) { cur.doc = now(); guard(save)().then(() => { if (!$('game').hidden && cur.doc) update?.(cur.doc); }); }
+  if (!store || !cur.doc) return;
+  const c = catchUp(cur.doc, Date.now());
+  absence(cur.doc, c); cur.doc = c.doc;
+  guard(save)().then(() => { if (!$('game').hidden && cur.doc) pending ? play() : update?.(cur.doc); });
 });
 addEventListener('pagehide', stash);
 
@@ -166,7 +184,7 @@ function worker() {
     persistOnce();
     await reload();
     rec = cur.from === 'prev';
-    if (cur.doc) { await commit(store, catchUp(startSession(cur.doc), Date.now()).doc); await reload(); }
+    if (cur.doc) { const c = catchUp(startSession(cur.doc), Date.now()); absence(cur.doc, c); await commit(store, c.doc); await reload(); }
   } catch { memOnly = true; }
   menu();
   if (rec) toast(t('recovered'));

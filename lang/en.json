@@ -204,5 +204,21 @@
   "incUnrestOpen": "Unrest in {room} with no guard in reach. One D-class is unaccounted for and listed as lost.",
   "incAccident": "Lab accident during a test of {anomaly}. Researcher {code} was injured and is off duty for {n} hours.",
   "incHugCovered": "SCP-999 left its cell to greet staff. Security returned it within minutes. Staff are reminded that hugs are not an approved containment procedure.",
-  "incHugOpen": "SCP-999 left its cell to greet staff and was not stopped for some time. An hour of study was lost. Staff are reminded that hugs are not an approved containment procedure."
+  "incHugOpen": "SCP-999 left its cell to greet staff and was not stopped for some time. An hour of study was lost. Staff are reminded that hugs are not an approved containment procedure.",
+  "reportTitle": "Site report",
+  "reportAway": "Time away: {time}.",
+  "reportCapped": "The site clock stops after 24 hours. A further {time} went unrecorded.",
+  "reportNone": "Nothing to report. The site ran itself, which is not to be taken as a comment on management.",
+  "reportAccounts": "Accounts",
+  "reportFunding": "Funding: {n}",
+  "reportResearch": "Research: {n}",
+  "reportPersonnel": "Personnel",
+  "reportDclassIn": "D-class received: {n}",
+  "reportDclassLost": "D-class lost: {n}",
+  "reportArrivedResearcher": "Researcher {code} reported for duty.",
+  "reportArrivedSecurity": "Security officer {code} reported for duty.",
+  "reportTests": "Tests completed",
+  "reportIncidents": "Incidents",
+  "reportInjuries": "Injuries",
+  "reportHurt": "Staff member {code} was injured. Fit for duty from {when}."
 }
