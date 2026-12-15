@@ -236,11 +236,12 @@
   "guardOff": "Stand down officer {code}",
   "postNoGuard": "No security officer free to post.",
   "postCovers": "In reach",
+  "postNone": "None.",
   "postCell": "{room} ({anomaly})",
   "postIdle": "No guard on duty here. This post covers nothing.",
   "cellCovered": "Covered by a security post.",
   "cellOpen": "No security post in reach.",
   "incRoomGone": "a room since removed",
   "tileOccupancy": "{n} of {of}",
-  "tileTests": "{n} tests running"
+  "tileTests": "Tests running: {n}"
 }

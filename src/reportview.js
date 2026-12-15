@@ -13,7 +13,7 @@ const signed = n => n.toLocaleString(document.documentElement.lang, { signDispla
 export function memo(s, i) {
   const d = INCIDENTS[i.kind], memoKey = d.memoKey[i.covered ? 'covered' : 'open'], type = s.rooms.find(r => r.id === i.room)?.type;
   return t(memoKey, { room: type ? t(ROOMS[type].nameKey) : t('incRoomGone'), n: i.kind === 'fault' ? (i.covered ? d.covered : d.open).cost : d.hours,
-    anomaly: i.anomaly ? t(ANOMALIES[i.anomaly].nameKey) : '', code: i.hurt.length ? s.staff.find(p => p.id === i.hurt[0]).code : '' });
+    anomaly: i.anomaly ? t(ANOMALIES[i.anomaly].nameKey) : '', code: s.staff.find(p => p.id === i.hurt[0])?.code ?? '' });
 }
 
 export function drawReport(root, rep, ctx) {
@@ -28,7 +28,7 @@ export function drawReport(root, rep, ctx) {
   const accounts = [...(rep.funding ? [p(t('reportFunding', { n: signed(rep.funding) }))] : []), ...(rep.research ? [p(t('reportResearch', { n: signed(rep.research) }))] : [])];
   const people = [...(rep.dclassIn ? [p(t('reportDclassIn', { n: rep.dclassIn }))] : []), ...(rep.dclassLost ? [p(t('reportDclassLost', { n: rep.dclassLost }))] : []),
     ...rep.staffIn.map(id => p(who(id).kind === 'security' ? t('reportArrivedSecurity', { code: who(id).code }) : t('reportArrivedResearcher', { code: who(id).code })))];
-  const hurt = rep.hurt.map(id => p(t('reportHurt', { code: who(id).code, when: when(who(id).hurt) })));
+  const hurt = rep.hurt.filter(who).map(id => p(t('reportHurt', { code: who(id).code, when: when(who(id).hurt) })));
   const empty = !accounts.length && !people.length && !tests.length && !incidents.length;
   const page = el('div', 'page report');
   page.append(el('h2', '', t('reportTitle')), p(when(s.t)), p(t('reportAway', { time: dur(Math.floor(rep.away / MIN)) })),

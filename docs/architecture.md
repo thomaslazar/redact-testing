@@ -197,8 +197,9 @@ sheet is drawn again (`ui.again`), keeping its scroll position and the focused b
 sheet opened from another sheet keeps the first opener, so focus returns to the grid tile on
 close. In plan mode, fixed rooms with operations and held cells open the same sheets from
 `planSheet`. Quarters, D-class blocks, labs and security posts open an operations sheet once
-they hold people (`occupancy` is not null): the count, the codes, and for a post its guards and
-reach; the build sheet's actions (rush, demolish) or, in plan mode, the draft's (move, remove)
-are passed in as `acts()`, made again on every draw because they carry their own refreshers.
-Room tiles show the same occupancy as a short second line. Ops actions change only `doc.site` and each `ctx.act` starts from the current doc,
-so they and a draft confirm or discard never overwrite each other.
+built or while relocating (`occupancy` is not null): the count, the codes, and for a post its
+guards and reach; the build sheet's actions (rush, demolish) or, in plan mode, the draft's
+(move, remove) are passed in as `acts()`, made again on every draw because they carry their
+own refreshers. Room tiles show the same occupancy as a short second line. Ops actions change
+only `doc.site` and each `ctx.act` starts from the current doc, so they and a draft confirm or
+discard never overwrite each other.

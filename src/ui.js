@@ -88,6 +88,7 @@ let update = null;   // redraws the parts of the site screen that show time
 // a site report waiting to be shown: the site before the absence and the real time the cap dropped. In memory only.
 // A second absence before Continue widens the same report.
 let pending = null;
+let reporting = null;  // the pending report on screen; a new absence replaces pending, so the two differ and it is redrawn
 // the catch-up c of an opened or returning doc: hold a report if it was an absence
 const absence = (doc, c) => {
   if (!shouldReport(c.away)) return;
@@ -96,16 +97,16 @@ const absence = (doc, c) => {
 // the one catch-up every path uses (start, tick, return, actions): cur.doc moves at once, before any await,
 // so whichever path runs first takes an absence, exactly once, and holds its report
 const now = () => { const c = catchUp(cur.doc, Date.now()); absence(cur.doc, c); return cur.doc = c.doc; };
-// the site screen is open (not the report): a held report replaces it
-const due = () => pending && update && !$('game').hidden;
+// the game screen is open and a held report is not on it yet (the site, or an older report before a second absence)
+const due = () => pending && pending !== reporting && !$('game').hidden;
 function play(same = false) {
   now();
   if (pending?.id !== cur.doc.id) pending = null;
   if (pending && !same) {
-    show('game', null); update = null;
+    show('game', null); update = null; reporting = pending;
     return drawReport($('game'), report(pending.before, cur.doc.site, pending.dropped), { site: cur.doc.site, done: () => { pending = null; play(); } });
   }
-  show('game', null, same);
+  show('game', null, same); reporting = null;
   update = drawSite($('game'), { doc: cur.doc, t, act, fresh: () => { shownAt = performance.now(); }, toast, save: guard(save), menu });
 }
 // real time runs on while the site is shown; saved on actions and when the page is hidden, not every tick
@@ -128,7 +129,7 @@ const confirmBox = (q, yes, onYes) => show('settings', [para(q), btn(yes, guard(
 async function importText(decode) {
   if (cur.newer) return toast(t('newerSave'));
   const doc = await decode();
-  const go = async () => { await commit(store, doc); await reload(); stale = 'save'; settings(); toast(t('loaded')); };  // plain: every caller is already guarded
+  const go = async () => { pending = null; await commit(store, doc); await reload(); stale = 'save'; settings(); toast(t('loaded')); };  // plain: every caller is already guarded
   if (cur.doc) confirmBox(t('replaceAsk'), t('replace'), go); else if (!gate(go)) await go();
 }
 

@@ -47,8 +47,9 @@ the name for odds hidden behind unread file sections.
                          incidents and breaches test it
 ```
 
-Built in M1 and M2: the site, funding from allowances, staff, routine study, test orders and
-the file. Upgrades, protocols, incidents and breaches arrive with the milestones below.
+Built in M1 to M3: the site, funding from allowances, staff, routine study, test orders, the
+file, security posts and hourly incidents. Upgrades, protocols and breaches arrive with the
+milestones below.
 
 ## Milestones (spec section 16)
 
@@ -223,8 +224,7 @@ M4. Staff records carry `rank: 1`.
 Design for later:
 
 - **Researchers**: routine study, test orders, training. Scarce and costly.
-- **Security**: teams at Security Posts covering nearby tiles; resolve incidents, unlock
-  breach options.
+- **Security**: unlock breach options (posts and coverage are built, see above).
 - **D-class**: expendable test subjects, bait, labour in emergencies.
 - Ranks 1 to 3 for researchers and security, raised by training in a lab. Higher-class
   anomalies need higher ranks.

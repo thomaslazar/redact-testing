@@ -240,6 +240,8 @@ export const validOps = site => {
     if (s.at !== null && (s.kind === D || (s.kind === R ? !isHeld(site, s.at) : !isPost(site, site.rooms.find(r => r.id === s.at))))) return false;
   }
   if (site.rooms.some(r => guardsAt(site, r.id).length > GUARDS)) return false;
+  // an incident's hurt are researchers or guards, never removed; its lost are D-class, removed by design and never looked up
+  if (!incidents.every(i => i.hurt.every(id => ids.has(id) && ids.get(id).kind !== D))) return false;
   // tests: one per held anomaly, a known test, a present researcher assigned to it, its number of distinct present D-class
   const here = (id, kind) => ids.has(id) && ids.get(id).kind === kind && present(site, ids.get(id));
   for (const x of tests) {

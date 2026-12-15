@@ -220,7 +220,7 @@
   "reportTests": "Abgeschlossene Tests",
   "reportIncidents": "Vorfälle",
   "reportInjuries": "Verletzungen",
-  "reportHurt": "Personalnummer {code} wurde verletzt. Ab {when} wieder dienstfähig.",
+  "reportHurt": "Person mit Personalnummer {code} wurde verletzt. Ab {when} wieder dienstfähig.",
   "adminIncidents": "Letzte Vorfälle",
   "adminNoIncidents": "Keine verzeichnet.",
   "visPresentSecurity": "Sicherheitskräfte vor Ort: {n}",
@@ -236,11 +236,12 @@
   "guardOff": "Sicherheitskraft {code} abziehen",
   "postNoGuard": "Keine Sicherheitskraft frei.",
   "postCovers": "In Reichweite",
+  "postNone": "Keine.",
   "postCell": "{room} ({anomaly})",
   "postIdle": "Keine Wache im Dienst. Dieser Posten deckt nichts ab.",
   "cellCovered": "Von einem Sicherheitsposten abgedeckt.",
   "cellOpen": "Kein Sicherheitsposten in Reichweite.",
   "incRoomGone": "einem inzwischen entfernten Raum",
   "tileOccupancy": "{n} von {of}",
-  "tileTests": "{n} Tests laufen"
+  "tileTests": "Laufende Tests: {n}"
 }

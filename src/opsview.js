@@ -20,7 +20,7 @@ const off = (b, why) => Object.assign(b, { disabled: !!why });
 // a line whose text follows the clock
 const timed = (ui, fn, tag = 'p') => { const e = el(tag); ui.live(() => { e.textContent = fn(ui.doc.site); }); return e; };
 // what the sheets show apart from countdowns; when it changes (a test ends, a hire arrives, payday) the sheet is drawn again
-const sig = s => JSON.stringify([s.funding, s.research, s.held, s.tests, s.files, s.log.length, s.reqs, s.incidents.length,
+const sig = s => JSON.stringify([s.funding, s.research, s.held, s.tests, s.files, s.log.length, s.reqs, s.incidents.at(-1)?.t,
   s.staff.map(p => [p.id, p.at, present(s, p), able(s, p)]), s.rooms.map(r => built(s, r))]);
 const open = (ui, draw) => {
   ui.clear();
@@ -103,7 +103,7 @@ function post(ui, r, acts) {
   });
   ui.sheet(el('h2', '', t(ROOMS[r.type].nameKey)), [el('p', '', occ(o, r.type)), ...(o.n ? [el('p', '', codes(s, o.who))] : []),
     ...rows, ...(rows.length ? [] : [el('p', 'reason', t('postNoGuard'))]), ...(full && rows.length > o.n ? reason('full') : []),
-    el('h3', '', t('postCovers')), el('p', '', near.length ? near.join(', ') : t('staffNone')), ...(on ? [] : [el('p', 'reason', t('postIdle'))]),
+    el('h3', '', t('postCovers')), el('p', '', near.length ? near.join(', ') : t('postNone')), ...(on ? [] : [el('p', 'reason', t('postIdle'))]),
     ...acts()]);
 }
 
@@ -126,7 +126,7 @@ function delivery(ui, r) {
 function cell(ui, r, note) {
   const s = ui.doc.site, a = s.held.find(h => h.room === r.id).anomaly, A = ANOMALIES[a];
   const busy = new Set(s.tests.map(x => x.staff)), mine = of(s, 'researcher').filter(p => p.at === a);
-  const free = of(s, 'researcher').find(p => p.at === null && present(s, p)), idle = mine.find(p => !busy.has(p.id));
+  const free = of(s, 'researcher').find(p => p.at === null && able(s, p)), idle = mine.find(p => !busy.has(p.id));
   const full = mine.length >= A.maxStudy, run = s.tests.find(x => x.anomaly === a), tw = whyNotTransfer(s, a);
   const tests = A.tests.map(d => {
     const why = whyNotTest(s, a, d.id), box = el('div', 'item');

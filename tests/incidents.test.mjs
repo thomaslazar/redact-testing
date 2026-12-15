@@ -117,7 +117,12 @@ test('validOps checks incident records and never throws', () => {
   for (const bad of [null, 5, [], { ...ok, kind: 'riot' }, { ...ok, kind: 'toString' }, { ...ok, t: -1 }, { ...ok, t: 1.5 }, { ...ok, room: 5 },
     { ...ok, covered: 1 }, { ...ok, lost: null }, { ...ok, hurt: [5] }, { ...ok, lost: ['x'] }, { ...ok, anomaly: 'scp000' }])
     assert.equal(validOps({ ...s, incidents: [bad] }), false, JSON.stringify(bad));
+  // hurt ids must be staff on the payroll who are not D-class; lost ids are removed D-class and need not exist
+  assert.ok(validOps({ ...s, incidents: [rec('accident', { anomaly: 'scp999', hurt: ['s1'] }), rec('unrest', { room: 'r10', hurt: ['s3'] })] }));
+  for (const hurt of [['s9'], ['s4'], ['s1', 's99']])
+    assert.equal(validOps({ ...s, incidents: [rec('unrest', { room: 'r10', hurt })] }), false, JSON.stringify(hurt));
   const d = newSave(() => [1, 2, 3], 0);
   assert.ok(validSave({ ...d, site: { ...d.site, incidents: [rec('fault', { room: 'r1' })] } }));
+  assert.equal(validSave({ ...d, site: { ...d.site, incidents: [rec('accident', { room: 'r1', hurt: ['s1'] })] } }), false);
   assert.equal(validSave({ ...d, site: { ...d.site, incidents: [{ ...rec('fault'), kind: 'riot' }] } }), false);
 });
