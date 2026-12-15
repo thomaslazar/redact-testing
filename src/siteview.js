@@ -5,7 +5,8 @@
 import { GRID, DEPTHS, DIG, ROOMS } from './data/site.js';
 import { open, refund, roomAt, whyNot, place, minsLeft, rushCost, rush, whyNotRemove, remove, dig, digMinsLeft, rushDig } from './site.js';
 import { startPlan, whyNotPut, planAdd, planMove, planRemove, summary, applyPlan } from './plan.js';
-import { requests, present } from './ops.js';
+import { requests, present, advance } from './ops.js';
+import { CHANNEL } from './channel.js';
 import { ANOMALIES } from './data/anomalies.js';
 import { opsSheet } from './opsview.js';
 import { t } from './i18n.js';
@@ -54,6 +55,9 @@ export function drawSite(root, ctx) {
   pick.setAttribute('aria-label', t('levelPick'));
   pick.append(...DEPTHS.map(d => el('option', '', null, { value: d })));
   tabs.append(pick, ...(doc.plan ? [] : [btn(t('plan'), ctx.act(d => ({ ...d, plan: startPlan(d.site) })))]));
+  // testing build only: jump site time ahead to check timers; the release never shows it
+  const skip = (label, ms) => btn(label, ctx.act(d => ({ ...d, site: advance(d.site, ms, d.seed) })));
+  if (CHANNEL === 'testing') tabs.append(skip(t('skipHour'), 3_600_000), skip(t('skipDay'), DAY));
   const main = el('div');
 
   function body() {

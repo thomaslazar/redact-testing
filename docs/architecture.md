@@ -67,6 +67,10 @@ The workflow collects the site files and, when it runs in `thomaslazar/redact-te
 names "Redact Testing", and the red icons in `icons/testing/`. The title screen and install card
 show a TESTING mark.
 
+The testing build's site screen also has +1 h and +1 day buttons next to the level picker. They
+advance site time (`ops.advance`) without touching the wall clock, so timers, payday and the
+D-class batch can be checked at once. The release never shows them.
+
 ## Save schema v3
 
 One document per slot (`main`, plus `main.prev` and `main.bad`), stored in IndexedDB database
@@ -85,7 +89,7 @@ One document per slot (`main`, plus `main.prev` and `main.bad`), stored in Index
   flags: {} }
 ```
 
-- `research` is the research balance; `reqs` the D-class requisitions since the last weekly
+- `research` is the research balance; `reqs` the D-class requisitions since the last daily
   batch; `sn` the next staff serial (`s<n>`, `n < sn`). A staff `code` (1000 to 9999) is
   seeded by `doc.seed` and the serial. `arrive` is the site time a hire arrives; `at` the
   anomaly a researcher studies.
@@ -137,7 +141,7 @@ Room state is derived: built means `done <= site.t`; level -2 is open when `dug[
 to event instead of jumping: the next event is the earlier of the next site-hour boundary and
 the earliest test `done`. Clock boundaries count in `(t, t + ms]`; a test is due once
 `done <= now`, so a rushed test (due now) finishes on the next advance, even `advance(site, 0)`.
-At one instant the order is: tests done, study (hour), payday (day), D-class batch (week). So
+At one instant the order is: tests done, study (hour), payday (day), D-class batch (day). So
 one advance of 24 hours equals 24 advances of one hour, and a test finishing at 10:30 frees its
 researcher for the 11:00 study.
 

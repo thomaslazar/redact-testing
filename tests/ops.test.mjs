@@ -63,7 +63,7 @@ test('a boundary at the start of an advance was already processed', () => {
   assert.equal(go(d, DAY).funding, d.funding - 80);
 });
 
-test('requisition prices 60, 90, then 60 again after a week boundary', () => {
+test('requisition prices 60, 90, then 60 again after a day boundary', () => {
   assert.equal(whyNotRequisition(newSite()), 'beds');
   let s = withDblock();
   assert.equal(requisitionCost(s), 60);
@@ -74,33 +74,31 @@ test('requisition prices 60, 90, then 60 again after a week boundary', () => {
   s = requisition(s, SEED);
   assert.equal(s.reqs, 2);
   assert.equal(whyNotRequisition({ ...s, funding: 119 }), 'funds');
-  s = go(s, WEEK - s.t);
+  s = go(s, DAY - s.t);
   assert.equal(s.reqs, 0);
   assert.equal(requisitionCost(s), 60);
-  assert.equal(whyNotRequisition(s), 'beds');   // 2 requisitioned + 4 from the batch fill all 6 beds
-  assert.throws(() => requisition(s, SEED), { message: 'beds' });
+  assert.equal(s.staff.length, 3);   // 2 requisitioned + 1 from the batch
 });
 
-test('weekly batch fills free D-class beds up to 4', () => {
-  let s = go(withDblock(), WEEK - 45 * M - 1);
+test('daily batch adds 1 D-class while beds are free', () => {
+  let s = go(withDblock(), DAY - 45 * M - 1);
   assert.equal(s.staff.length, 0);
   s = go(s, 1);
-  assert.deepEqual(s.staff.map(p => p.kind), Array(4).fill('dclass'));
-  assert.deepEqual(s.staff.map(p => p.id), ['s1', 's2', 's3', 's4']);
-  assert.equal(s.sn, 5);
-  s = go(s, WEEK);
+  assert.deepEqual(s.staff.map(p => [p.id, p.kind]), [['s1', 'dclass']]);
+  assert.equal(s.sn, 2);
+  s = go(s, 5 * DAY);
   assert.equal(s.staff.length, 6);
-  assert.equal(go(s, WEEK).staff.length, 6);
+  assert.equal(go(s, DAY).staff.length, 6);   // all 6 beds full
 });
 
 test('advance 24 h equals 24 advances of 1 h', () => {
-  const r = researchers(1);   // a hire still arriving, a D-class, 4 h 17 min before the first week boundary
-  const s = { ...requisition(hire(go(place(r, 'dblock', -1, 2, 4), WEEK - 4 * H - r.t - 17 * M), SEED), SEED), funding: 1000 };
+  const r = researchers(1);   // a hire still arriving, a D-class, 4 h 17 min before a day boundary
+  const s = { ...requisition(hire(go(place(r, 'dblock', -1, 2, 4), 2 * DAY - 4 * H - r.t - 17 * M), SEED), SEED), funding: 1000 };
   let step = s;
   for (let i = 0; i < 24; i++) step = go(step, H);
   const once = go(s, DAY);
   assert.deepEqual(once, step);
-  assert.ok(once.staff.filter(p => p.kind === 'dclass').length > 1);   // the week boundary was crossed
+  assert.ok(once.staff.filter(p => p.kind === 'dclass').length > 1);   // the day boundary brought the batch
 });
 
 test('assign', () => {

@@ -10,7 +10,7 @@ import { cap, present, whyNotHire, hire, requisitionCost, whyNotRequisition, req
 import { ERR, el, btn, dur, num, when } from './siteview.js';
 import { t } from './i18n.js';
 
-const MIN = 60000, DAY = 1440 * MIN, WEEK = 7 * DAY;
+const MIN = 60000, DAY = 1440 * MIN;
 const minsTo = (s, every) => Math.ceil(((Math.floor(s.t / every) + 1) * every - s.t) / MIN);   // to the next boundary
 const of = (s, kind) => s.staff.filter(p => p.kind === kind);
 const reason = why => why ? [el('p', 'reason', ERR[why]())] : [];
@@ -79,7 +79,7 @@ function delivery(ui, r) {
   });
   ui.sheet(el('h2', '', t(ROOMS[r.type].nameKey)), [el('h3', '', t('reqTitle')), ...(asks.length ? asks : [el('p', '', t('reqNone'))]),
     el('h3', '', t('dclassTitle')), el('p', '', t('dclassPresent', { n: ds.filter(p => present(s, p)).length })),
-    el('p', '', t('bedsUsed', { n: ds.length, beds: beds(s).dclass })), timed(ui, s => t('dclassBatch', { n: DCLASS.batch, time: dur(minsTo(s, WEEK)) })),
+    el('p', '', t('bedsUsed', { n: ds.length, beds: beds(s).dclass })), timed(ui, s => t('dclassBatch', { n: DCLASS.batch, time: dur(minsTo(s, DAY)) })),
     off(btn(t('requisition', { n: num(requisitionCost(s)) }), ui.on(requisition)), why), ...reason(why)]);
 }
 

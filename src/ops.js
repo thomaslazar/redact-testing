@@ -5,7 +5,7 @@ import { ANOMALIES } from './data/anomalies.js';
 import { rngFor } from './rng.js';
 
 export { beds };
-const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR, WEEK = 7 * DAY;
+const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const CODE = 0xc0de;   // seed stream for staff codes
 const R = 'researcher', D = 'dclass';
 const fail = reason => { throw new Error(reason) };
@@ -149,7 +149,7 @@ const batch = (site, seed) => {
 };
 
 // Steps from event to event. Clock boundaries count in (t, t + ms]; a test is due once done <= now, so a rushed test
-// finishes on advance(site, 0). Order at one instant: tests done, study (hour), payday (day), batch (week).
+// finishes on advance(site, 0). Order at one instant: tests done, study (hour), payday (day), batch (day).
 export function advance(site, ms, seed) {
   const end = site.t + Math.max(0, ms);
   let s = site;
@@ -162,8 +162,7 @@ export function advance(site, ms, seed) {
     s = { ...s, tests: s.tests.filter(x => x.done > at) };
     for (const x of due) s = finish(s, x, seed);
     if (tick && at % HOUR === 0) s = study(s);
-    if (tick && at % DAY === 0) s = payday(s);
-    if (tick && at % WEEK === 0) s = batch(s, seed);
+    if (tick && at % DAY === 0) s = batch(payday(s), seed);
   }
   return { ...s, t: end };
 }

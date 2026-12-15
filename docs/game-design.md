@@ -111,7 +111,7 @@ Built. Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
   (a held cell notes that it stays as it is). Hiring, intake, requisitions, assignment, tests,
   test rushes and transfers all work; the delivery badge and held-cell names show too.
   While a draft is open the delivery bay offers only free cells the draft keeps in place.
-- Site changes can invalidate an open draft: the weekly D-class batch or an arriving hire can
+- Site changes can invalidate an open draft: the daily D-class batch or an arriving hire can
   make the draft fail the `beds` check on confirm. Discard it, or keep enough bed rooms.
 
 ### Fixed values
@@ -130,8 +130,8 @@ Built. Spec: `superpowers/specs/2026-12-11-plan-mode-design.md`.
 | Researcher | `STAFF.researcher = { hire: 100, salary: 40, mins: 60 }`: hire cost, salary per day, minutes to arrive |
 | Staff cap | researchers <= `CAP.base + CAP.perOffice` x built offices = `2 + 3 x offices` |
 | Beds | built `quarters`: 4 staff beds; built `dblock`: 6 D-class beds |
-| D-class batch | `DCLASS.batch = 4` free at every site-week boundary, up to free D-class beds |
-| Requisition | one D-class now for `DCLASS.req.base + DCLASS.req.step x reqs` = `60 + 30 x reqs`; `reqs` resets with each weekly batch |
+| D-class batch | `DCLASS.batch = 1` free at every site-day boundary (right after payday), up to free D-class beds |
+| Requisition | one D-class now for `DCLASS.req.base + DCLASS.req.step x reqs` = `60 + 30 x reqs`; `reqs` resets with each daily batch |
 | Test rush | `ceil(minutesLeft / 2)` funding, like rooms |
 
 Zones: `surface` is depth 0 only, `under` is depth -1 or -2, `deep` is depth -2 only.
@@ -184,7 +184,7 @@ Funding, research and D-class are built (M2).
   shown in the HUD, and study research unlocks the `description` file section. Upgrades,
   protocols and training that spend it arrive in M4.
 - **D-class.** A stock used up by tests (and later breaches). A free batch arrives at every
-  site-week boundary, filling free D-class beds up to the batch size; more can be requisitioned
+  site-day boundary, filling free D-class beds up to the batch size; more can be requisitioned
   one at a time for a rising price.
 - No survival resources.
 
@@ -352,7 +352,8 @@ people. Add `tools/sim.mjs` once the economy runs.
   the corrected clock (replaces waiting until the clock passes the old time).
 - 2026-12-11: two channels, release and testing, with separate prefixes.
 - 2026-12-11: M2: researchers and D-class only; research has no shop yet; payday at day
-  boundaries may go negative; study each hour; weekly D-class batch; beds and staff cap;
+  boundaries may go negative; study each hour; daily D-class batch (was weekly, 4; changed
+  2026-12-15 so the supply is steady and testable); beds and staff cap;
   occupied cells cannot be removed; both test outcomes reveal the section; starting a test is
   free; a lab can be demolished under a running test.
 - 2026-12-11: plan mode: a draft layout in the save, checked once on confirm. Relocation
