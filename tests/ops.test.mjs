@@ -82,14 +82,18 @@ test('requisition prices 60, 90, then 60 again after a day boundary', () => {
 });
 
 test('daily batch adds 1 D-class while beds are free', () => {
-  let s = go(withDblock(), DAY - 45 * M - 1);
+  // unrest in an unguarded block may lose D-class; take a seed with a quiet week
+  let seed = 1;
+  while (advance(withDblock(), WEEK, seed).incidents.length) seed++;
+  const run = (s, ms) => advance(s, ms, seed);
+  let s = run(withDblock(), DAY - 45 * M - 1);
   assert.equal(s.staff.length, 0);
-  s = go(s, 1);
+  s = run(s, 1);
   assert.deepEqual(s.staff.map(p => [p.id, p.kind]), [['s1', 'dclass']]);
   assert.equal(s.sn, 2);
-  s = go(s, 5 * DAY);
+  s = run(s, 5 * DAY);
   assert.equal(s.staff.length, 6);
-  assert.equal(go(s, DAY).staff.length, 6);   // all 6 beds full
+  assert.equal(run(s, DAY).staff.length, 6);   // all 6 beds full
 });
 
 test('advance 24 h equals 24 advances of 1 h', () => {

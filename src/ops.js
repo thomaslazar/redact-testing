@@ -3,6 +3,7 @@ import { built, beds, rushCost, tiles } from './site.js';
 import { STAFF, CAP, DCLASS } from './data/ops.js';
 import { ANOMALIES } from './data/anomalies.js';
 import { rngFor } from './rng.js';
+import { roll, validIncident } from './incidents.js';
 
 export { beds };
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -73,13 +74,16 @@ export function guard(site, staffId, roomId) {
   return { ...site, staff: site.staff.map(o => o === s ? { ...o, at: roomId } : o) };
 }
 // a room is covered by a finished post on its level with an able guard, within Manhattan distance 2 tile to tile;
-// a relocating post keeps its guards but is out of service like any moving room
-export function covered(site, roomId) {
+// a relocating post keeps its guards but is out of service like any moving room.
+// cover gives the covering guard first in staff (id) order, or undefined.
+export function cover(site, roomId) {
   const room = site.rooms.find(r => r.id === roomId);
-  if (!room) return false;
+  if (!room) return undefined;
   const near = p => tiles(p).some(([x, y]) => tiles(room).some(([u, v]) => Math.abs(x - u) + Math.abs(y - v) <= REACH));
-  return site.rooms.some(p => p.depth === room.depth && p.type === G && built(site, p) && guardsAt(site, p.id).some(s => able(site, s)) && near(p));
+  const inReach = new Set(site.rooms.filter(p => p.depth === room.depth && p.type === G && built(site, p) && near(p)).map(p => p.id));
+  return site.staff.find(s => s.kind === G && inReach.has(s.at) && able(site, s));
 }
+export const covered = (site, roomId) => !!cover(site, roomId);
 
 // may push funding below zero; nothing else may. Hurt staff are paid too.
 export const payday = site => ({ ...site, funding: site.funding
@@ -157,11 +161,12 @@ const finish = (site, x, seed) => {
     files: { ...site.files, [x.anomaly]: { ...f, read: f.read.includes(def.section) ? f.read : [...f.read, def.section], runs: f.runs + 1 } },
     log: [...site.log, { t: site.t, anomaly: x.anomaly, test: x.test, outcome: out.key }].slice(-50) };
 };
-// each able researcher assigned to an anomaly and not running a test adds its study
+// each able researcher assigned to an anomaly and not running a test adds its study, except where an uncovered
+// hug rolled at this same instant kept everyone busy
 const study = site => {
-  const busy = testing(site);
+  const busy = testing(site), hugged = new Set(site.incidents.filter(i => i.kind === 'hug' && !i.covered && i.t === site.t).map(i => i.anomaly));
   let s = site;
-  for (const p of site.staff) if (p.kind === R && p.at !== null && able(site, p) && !busy.has(p.id)) {
+  for (const p of site.staff) if (p.kind === R && p.at !== null && able(site, p) && !busy.has(p.id) && !hugged.has(p.at)) {
     const n = ANOMALIES[p.at].study, f = s.files[p.at] ?? blank;
     s = { ...s, research: s.research + n, files: { ...s.files, [p.at]: { ...f, studied: f.studied + n } } };
   }
@@ -174,7 +179,7 @@ const batch = (site, seed) => {
 };
 
 // Steps from event to event. Clock boundaries count in (t, t + ms]; a test is due once done <= now, so a rushed test
-// finishes on advance(site, 0). Order at one instant: tests done, study (hour), payday (day), batch (day).
+// finishes on advance(site, 0). Order at one instant: tests done, incidents (hour), study (hour), payday (day), batch (day).
 export function advance(site, ms, seed) {
   const end = site.t + Math.max(0, ms);
   let s = site;
@@ -186,7 +191,7 @@ export function advance(site, ms, seed) {
     const due = s.tests.filter(x => x.done <= at);
     s = { ...s, tests: s.tests.filter(x => x.done > at) };
     for (const x of due) s = finish(s, x, seed);
-    if (tick && at % HOUR === 0) s = study(s);
+    if (tick && at % HOUR === 0) s = study(roll(s, seed));
     if (tick && at % DAY === 0) s = batch(payday(s), seed);
   }
   return { ...s, t: end };
@@ -200,7 +205,7 @@ export const validOps = site => {
   if (!obj(site) || !Array.isArray(site.rooms) || !cnt(site.research) || !cnt(site.reqs) || !Number.isSafeInteger(site.sn) || site.sn < 1) return false;
   const { staff, held, tests, files, log, incidents } = site;
   if (!Array.isArray(staff) || !Array.isArray(held) || !Array.isArray(tests) || !obj(files) || !Array.isArray(log) || log.length > 50) return false;
-  if (!Array.isArray(incidents) || incidents.length > 50) return false;   // entries are checked with the incident rules
+  if (!Array.isArray(incidents) || incidents.length > 50 || !incidents.every(validIncident)) return false;
   // held: known anomaly, each at most once, in its own existing room of the anomaly's cell type
   if (!held.every(h => obj(h) && known(h.anomaly) && site.rooms.some(r => r.id === h.room && r.type === ANOMALIES[h.anomaly].cell))) return false;
   if (!uniq(held.map(h => h.anomaly)) || !uniq(held.map(h => h.room))) return false;

@@ -277,7 +277,25 @@ Design:
 
 ## Incidents and breaches
 
-Not built (M3 incidents, M4 breaches).
+M3 builds incidents (the site report comes with them); breaches arrive with M4.
+
+Incidents roll once per site hour, at the hour boundary, after tests finish and before study,
+also during a catch-up (24 single hours give the same incidents as one 24-hour step). Each
+resolves at once against security coverage, is kept as a record (the last 50) and becomes a
+memo line in the site report. Numbers are first guesses in `src/data/incidents.js`, per hour:
+
+- **Containment fault**: each held anomaly's cell, chance by class (`safe` 0.004). Covered:
+  repair 40 funding. Uncovered: repair 120 funding. Repairs may push funding below zero.
+- **D-class unrest**: each built D-class block with D-class at home (present, not on a test;
+  counted into blocks in room-id order, 6 a block), chance 0.002 per D-class. Covered: the
+  first able guard of a covering post is hurt for 12 h with chance 0.25. Uncovered: one D-class
+  lost.
+- **Lab accident**: each running test, chance 0.02. Its researcher is hurt for 12 h; the test
+  still finishes. Coverage does not matter.
+- **Hug**: SCP-999 leaves its cell to greet staff, chance 0.01 while it is held. No cost.
+  Covered: back in its cell in minutes. Uncovered: that hour's study of SCP-999 is lost.
+
+A transferred-out anomaly stops producing faults and hugs.
 
 - **Preparedness**: security coverage, containment upgrades, blast doors, checkpoints,
   elevator upgrades and standing orders unlocked by research.

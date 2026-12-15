@@ -33,7 +33,9 @@ checks both, and that every scp key is used.
 | `src/plan.js` | pure plan mode rules: draft edits, summary, confirm (`applyPlan`), `validPlan` |
 | `src/data/ops.js` | staff (hire, salary, arrival), staff cap, D-class batch and requisition prices |
 | `src/data/anomalies.js` | anomaly table: class, cell, allowance, fee, study, file sections, tests and outcomes (append only: indexes seed outcomes) |
-| `src/ops.js` | pure operations rules: hire, requisition, assign, payday, intake and transfer, tests, file reading, `advance`, `validOps` |
+| `src/ops.js` | pure operations rules: hire, requisition, assign, guard posts and coverage, payday, intake and transfer, tests, file reading, `advance`, `validOps` |
+| `src/data/incidents.js` | incident table: chance per hour, costs and outcomes, memo keys per kind |
+| `src/incidents.js` | pure incident rules: `roll` (one site hour's incidents), `validIncident` |
 | `src/time.js` | `elapsed` and `catchUp`: the 24-hour cap and clock-jump rule |
 | `src/save.js` | save document, `validSave`, `migrate`, save codes, backup counter |
 | `src/store.js` | `IdbStore` and `MemoryStore`, `loadSave`, `commit` with `.prev`, `wipe` |
@@ -99,7 +101,7 @@ One document per slot (`main`, plus `main.prev` and `main.bad`), stored in Index
           tests: [{ anomaly, test, staff, dclass: [staff id], done }],
           files: { [anomaly]: { read: [section id], studied, runs } },
           log: [{ t, anomaly, test, outcome }],
-          incidents: [incident] },
+          incidents: [{ t, kind: 'fault' | 'unrest' | 'accident' | 'hug', room, covered, lost: [staff id], hurt: [staff id], anomaly? }] },
   plan: null | { rooms: [{ id, type, depth, x, y }], next },
   flags: {} }
 ```
@@ -110,7 +112,12 @@ One document per slot (`main`, plus `main.prev` and `main.bad`), stored in Index
   anomaly a researcher studies, or the security room (guard post) a guard stands at. `hurt` is
   the site time a hurt person is fit again, or `null`; nobody heals by event, `able` compares
   it with `t`.
-- `incidents` keeps the last 50 incident records, newest last.
+- `incidents` keeps the last 50 incident records, newest last. `room` is the anomaly's cell
+  (`fault`, `accident`, `hug`) or the D-class block (`unrest`); `covered` the coverage when it
+  happened; `lost` the D-class removed, `hurt` the staff hurt; `anomaly` is set for all kinds
+  but `unrest`. `advance` calls `roll` at every hour boundary, after tests finish and before
+  study, with `rngFor(seed, 0x1c1d, t / HOUR)`; `ops.js` and `incidents.js` import each other
+  and only call across that cycle at run time.
 - `held` maps an anomaly to its cell room; `tests` are running tests, due at `done`.
 - `files` is kept after a transfer out. `studied` counts the study research paid for the
   anomaly; `runs` counts finished tests and seeds the next outcome. `log` keeps the last 50
@@ -118,7 +125,7 @@ One document per slot (`main`, plus `main.prev` and `main.bad`), stored in Index
 - `validSave` calls `validOps` (in `ops.js`) after `validSite`: known anomalies in their own
   cell type, unique staff ids below `sn`, researchers assigned only to held anomalies, guards
   only to a finished or relocating `security` room and at most 2 per post, `hurt` `null` or a
-  time, at most 50 incidents, tests
+  time, at most 50 incidents with a known kind and valid fields, tests
   with a known test id, a present assigned researcher and their number of distinct present
   D-class, file sections that exist, log entries with known outcomes. It never throws.
 - Migration 2 to 3 adds the new site fields, empty.

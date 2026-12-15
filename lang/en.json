@@ -197,5 +197,12 @@
   "staffTesting": "{name}, running a test",
   "staffArrives": "arrives in {time}",
   "staffDclass": "D-{code}",
-  "staffNone": "None."
+  "staffNone": "None.",
+  "incFaultCovered": "Containment fault in {room}. Security was on hand; repairs cost {n} funding.",
+  "incFaultOpen": "Containment fault in {room}, found late with no guard in reach. Repairs cost {n} funding.",
+  "incUnrestCovered": "Unrest in {room}. Security restored order. The D-class have been reminded of the terms of their contracts.",
+  "incUnrestOpen": "Unrest in {room} with no guard in reach. One D-class is unaccounted for and listed as lost.",
+  "incAccident": "Lab accident during a test of {anomaly}. Researcher {code} was injured and is off duty for {n} hours.",
+  "incHugCovered": "SCP-999 left its cell to greet staff. Security returned it within minutes. Staff are reminded that hugs are not an approved containment procedure.",
+  "incHugOpen": "SCP-999 left its cell to greet staff and was not stopped for some time. An hour of study was lost. Staff are reminded that hugs are not an approved containment procedure."
 }

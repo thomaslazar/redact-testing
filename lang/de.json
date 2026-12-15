@@ -197,5 +197,12 @@
   "staffTesting": "{name}, führt einen Test durch",
   "staffArrives": "kommt in {time} an",
   "staffDclass": "D-{code}",
-  "staffNone": "Niemand."
+  "staffNone": "Niemand.",
+  "incFaultCovered": "Eindämmungsfehler in {room}. Die Sicherheit war vor Ort; die Reparatur kostet {n} Budget.",
+  "incFaultOpen": "Eindämmungsfehler in {room}, ohne Wache in Reichweite spät bemerkt. Die Reparatur kostet {n} Budget.",
+  "incUnrestCovered": "Unruhe in {room}. Die Sicherheit hat die Ordnung wiederhergestellt. Das D-Klasse-Personal wurde an seine Vertragsbedingungen erinnert.",
+  "incUnrestOpen": "Unruhe in {room}, keine Wache in Reichweite. Eine Person der D-Klasse ist nicht auffindbar und gilt als verloren.",
+  "incAccident": "Laborunfall bei einem Test mit {anomaly}. Forschungskraft {code} wurde verletzt und ist {n} Stunden dienstunfähig.",
+  "incHugCovered": "SCP-999 hat seine Zelle verlassen, um das Personal zu begrüßen. Die Sicherheit hat es binnen Minuten zurückgebracht. Das Personal wird daran erinnert, dass Umarmungen kein zugelassenes Eindämmungsverfahren sind.",
+  "incHugOpen": "SCP-999 hat seine Zelle verlassen, um das Personal zu begrüßen, und wurde eine Weile nicht aufgehalten. Eine Stunde Forschung ging verloren. Das Personal wird daran erinnert, dass Umarmungen kein zugelassenes Eindämmungsverfahren sind."
 }
