@@ -147,7 +147,8 @@ export function drawSite(root, ctx) {
   const sheet = (head, nodes = [], full = false) => {
     const p = el('div', full ? 'sheet page file' : 'sheet page', null, { tabIndex: -1 }), old = keep && !wrap.hidden && wrap.firstChild;
     Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-label': head.textContent }).forEach(([k, v]) => p.setAttribute(k, v));
-    p.append(head, ...nodes, btn(full ? t('close') : t('cancel'), close));
+    // a full-screen page also gets a Close pinned to its top, so a long file never traps the player
+    p.append(...(full ? [btn(t('close'), close, 'top-close')] : []), head, ...nodes, btn(full ? t('close') : t('cancel'), close));
     const was = old && old.contains(document.activeElement) ? document.activeElement : null, olds = old ? [...old.querySelectorAll('button')] : [];
     ctx.fresh(); if (wrap.hidden) opener = document.activeElement; wrap.replaceChildren(p); wrap.hidden = false; sheetLive.forEach(f => f());
     const bs = [...p.querySelectorAll('button')], to = was && (bs.length === olds.length ? bs[olds.indexOf(was)] : bs.find(b => b.textContent === was.textContent));
