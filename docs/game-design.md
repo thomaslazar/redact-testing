@@ -5,9 +5,10 @@ decision changes. The full reasoning is in
 `superpowers/specs/2026-12-11-first-version-design.md` (the spec). Lines marked *(call)*
 there were proposed by the agent and not objected to.
 
-Status: milestone 1 (site building) and plan mode are built and merged into `master`.
-Milestone 2 (SCP-999, staff, study and tests) is built on `feat/m2-scp-999`. Everything else
-below is designed and not built yet. Each section says which. Numbers are first guesses, to be tuned
+Status: milestone 1 (site building), plan mode and milestone 2 (SCP-999, staff, study and
+tests) are built and merged into `master`. Milestone 3 (security, health, incidents and the
+site report) is built on `feat/m3-incidents`. Everything else below is designed and not built
+yet. Each section says which. Numbers are first guesses, to be tuned
 by play.
 
 ## Pillars
@@ -55,7 +56,8 @@ the file. Upgrades, protocols, incidents and breaches arrive with the milestones
    and the level dropdown were added on top.
 2. **M2, built:** SCP-999 with researchers and D-class, routine study and test orders, the
    anomaly file, funding income (daily allowance minus salaries), save schema v3.
-3. Not built: incidents, time away report (the site report).
+3. **M3, built:** security staff and guard posts, coverage, health, hourly incidents, the site
+   report after an absence, occupancy on room tiles, save schema v4.
 4. Not built: SCP-049 and SCP-106 with breach cards.
 
 ## The site
@@ -190,13 +192,31 @@ Funding, research and D-class are built (M2).
 
 ## Staff
 
-M2 builds researchers and D-class only. Security, ranks, training and health arrive with
-incidents (M3) and SCP-049 and SCP-106 (M4). Staff records already carry `rank: 1`.
+M2 builds researchers and D-class, M3 security and health. Ranks and training arrive with
+M4. Staff records carry `rank: 1`.
 
-- Hiring a researcher needs a free staff bed and a desk under the staff cap; a pending hire
-  holds both. Hires arrive at the visitor entrance after `mins`; hires cannot be rushed.
-- The visitor entrance sheet shows counts; its Staff list button lists every researcher
-  (code, rank, assignment, test or arrival time) and every D-class by code.
+- Hiring a researcher (100 funding, salary 40 a day) or a security officer (120 funding,
+  salary 50 a day) needs a free staff bed (quarters) and a desk under the staff cap, which
+  counts both kinds; a pending hire holds both. Hires arrive at the visitor entrance after
+  60 min; hires cannot be rushed. Payday pays both kinds, hurt staff included.
+- The visitor entrance sheet shows counts and both hire buttons; its Staff list button lists
+  every researcher and security officer (code, rank, assignment, test, arrival time, "injured
+  until") and every D-class by code.
+- **Guard posts:** a security officer is posted at a finished security post (up to 2 a post)
+  from the post's sheet; only officers on site and not hurt can be posted. Demolishing or
+  relocating a post stands its guards down; a relocating post keeps none and covers nothing.
+- **Coverage:** a room is covered when a finished post on the same level with at least one
+  able guard has a tile within Manhattan distance 2 of any of the room's tiles. A post's
+  sheet lists the rooms in its reach; a held cell's sheet says whether it is covered.
+- **Health:** every staff record has `hurt` (site time the person is fit again, or none).
+  Hurt staff do not study, guard, run tests or get assigned, and heal on their own when site
+  time passes `hurt`.
+- **Occupancy at a glance:** room tiles show what they hold without a tap: quarters and
+  D-class blocks `people/beds`, security posts `guards/2`, a lab the number of running tests,
+  cells the held anomaly. Beds are pooled, so the people holding one (pending hires too) are
+  counted into rooms in room-id order; this split is for display only. Running tests show in
+  the first finished lab. The room's sheet repeats the count and lists the codes, and keeps
+  the room's own actions (rush, demolish; in plan mode move and remove).
 - Researchers are assigned to an anomaly (up to its `maxStudy`) in its cell sheet. Only
   researchers on site can be assigned, and not while running a test.
 
@@ -311,7 +331,15 @@ A transferred-out anomaly stops producing faults and hugs.
 
 ## Reports and documents
 
-Not built (M3).
+M3 builds the site report. It shows when the game opens or comes back to the foreground and
+the catch-up advanced site time by at least 15 minutes (never after the testing build's skip
+buttons, never for a new site). It lists time away (and a line when the 24 h cap cut it
+short), funding and research change, D-class received and lost, staff arrived, tests
+finished (their log lines), incidents (memo lines) and staff hurt, or a "nothing to report"
+memo, then one Continue button. It is not saved: a reload during the report loses it. The
+Administration sheet shows salaries by kind and the last 5 incidents.
+
+Design:
 
 - On opening after an absence, the **site report** sums up the time away: funding and research
   earned, D-class used, incidents, test logs, deaths, pending breaches.
@@ -374,6 +402,10 @@ people. Add `tools/sim.mjs` once the economy runs.
   2026-12-15 so the supply is steady and testable); beds and staff cap;
   occupied cells cannot be removed; both test outcomes reveal the section; starting a test is
   free; a lab can be demolished under a running test.
+- 2026-12-15: M3: security staff (120, salary 50), up to 2 guards a post, coverage within
+  distance 2 on the same level, health as a `hurt` time with no healing event, four hourly
+  incident kinds with first-guess chances, the site report kept in memory only, occupancy on
+  tiles (owner request). No standing orders, upgrades or training before M4.
 - 2026-12-11: plan mode: a draft layout in the save, checked once on confirm. Relocation
   costs a quarter of the room's price and build time, rounded up. While a draft is open,
   build and demolish go through the draft; rush and excavation stay.

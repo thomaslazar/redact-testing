@@ -5,7 +5,7 @@
 import { GRID, DEPTHS, DIG, ROOMS } from './data/site.js';
 import { open, refund, roomAt, whyNot, place, minsLeft, rushCost, rush, whyNotRemove, remove, dig, digMinsLeft, rushDig } from './site.js';
 import { startPlan, whyNotPut, planAdd, planMove, planRemove, summary, applyPlan } from './plan.js';
-import { requests, present, advance } from './ops.js';
+import { requests, present, advance, occupancy } from './ops.js';
 import { CHANNEL } from './channel.js';
 import { ANOMALIES } from './data/anomalies.js';
 import { opsSheet } from './opsview.js';
@@ -97,12 +97,13 @@ export function drawSite(root, ctx) {
       b.classList.toggle('bad', !!bad[r.id]);
       b.classList.toggle('moving', r.id === moving);
       b.append(el('b', '', r.type === 'elevator' ? '▣' : TAG[r.type]()), left);
-      // a held cell names its anomaly, the delivery bay flags a waiting transfer request (also in plan mode)
+      // a held cell names its anomaly, rooms that hold people their count, the delivery bay flags a waiting transfer request (also in plan mode)
       live.push(() => {
-        const m = o ? minsLeft(doc.site, o) : 0, name = t(def.nameKey), h = doc.site.held.find(h => h.room === r.id);
+        const m = o ? minsLeft(doc.site, o) : 0, name = t(def.nameKey), h = doc.site.held.find(h => h.room === r.id), c = occupancy(doc.site, r.id);
         const held = h ? t(ANOMALIES[h.anomaly].nameKey) : '', ask = r.type === 'delivery' && requests(doc.site).length > 0;
-        b.classList.toggle('building', m > 0); b.classList.toggle('alert', ask); left.textContent = m ? dur(m) : held;
-        b.setAttribute('aria-label', [m ? t('tileBuilding', { name, time: dur(m) }) : name, ...(held ? [held] : []), ...(ask ? [t('tileRequest')] : []), ...(p && !o ? [t('tilePlanned')] : []), ...(moved ? [t('tileMoved')] : []), ...(bad[r.id] ? [ERR[bad[r.id]]()] : [])].join('. '));
+        const occ = !c ? '' : c.of === null ? String(c.n) : `${c.n}/${c.of}`, said = !c ? [] : [c.of === null ? t('tileTests', { n: c.n }) : t('tileOccupancy', { n: c.n, of: c.of })];
+        b.classList.toggle('building', m > 0); b.classList.toggle('alert', ask); left.textContent = m ? dur(m) : held || occ;
+        b.setAttribute('aria-label', [m ? t('tileBuilding', { name, time: dur(m) }) : name, ...(held ? [held] : []), ...(m ? [] : said), ...(ask ? [t('tileRequest')] : []), ...(p && !o ? [t('tilePlanned')] : []), ...(moved ? [t('tileMoved')] : []), ...(bad[r.id] ? [ERR[bad[r.id]]()] : [])].join('. '));
       });
       g.append(b);
     }
@@ -184,26 +185,32 @@ export function drawSite(root, ctx) {
     return [state, rb];
   };
 
+  // a room that holds people opens its operations sheet, which keeps these actions (made on each draw: their refreshers)
   function roomSheet(r) {
     sheetLive = []; cur = r.id;
-    if (opsSheet(ui, r)) return;
-    const d = ROOMS[r.type], head = el('h2', '', t(d.nameKey)), desc = el('p', '', t(d.descKey));
-    if (d.fixed) return sheet(head, [desc]);
-    const db = btn('', on(s => remove(s, r.id))), why = whyNotRemove(doc.site, r.id);
-    db.disabled = !!why;
-    sheetLive.push(() => { db.textContent = t('demolish', { n: num(refund(doc.site, r)) }); });
-    sheet(head, [desc, ...rushRow(r), db, ...(why ? [el('p', 'reason', ERR[why]())] : [])]);
+    const d = ROOMS[r.type], acts = () => {
+      const db = btn('', on(s => remove(s, r.id))), why = whyNotRemove(doc.site, r.id);
+      db.disabled = !!why;
+      sheetLive.push(() => { db.textContent = t('demolish', { n: num(refund(doc.site, r)) }); });
+      return [el('p', '', t(d.descKey)), ...rushRow(r), db, ...(why ? [el('p', 'reason', ERR[why]())] : [])];
+    };
+    if (opsSheet(ui, r, [], d.fixed ? undefined : acts)) return;
+    const head = el('h2', '', t(d.nameKey));
+    if (d.fixed) return sheet(head, [el('p', '', t(d.descKey))]);
+    sheet(head, acts());
   }
 
   // a draft room: move or remove it, rush it if it is a site room under construction; fixed rooms show their name only.
-  // Fixed rooms with operations and held cells cannot change in a draft, so they open their operations sheet.
+  // Fixed rooms with operations and held cells cannot change in a draft, so they open their operations sheet;
+  // a site room that holds people opens its operations sheet with these plan actions.
   function planSheet(r) {
     sheetLive = []; cur = r.id;
     const d = ROOMS[r.type], o = doc.site.rooms.find(o => o.id === r.id), why = summary(doc.site, doc.plan).bad[r.id];
-    if (o && opsSheet(ui, o, [el('p', 'reason', t('planHeld'))])) return;
     const head = el('h2', '', t(d.nameKey)), note = why ? [el('p', 'reason', ERR[why]())] : [];
+    const acts = () => [...note, ...(o ? rushRow(o) : []), btn(t('planMove'), () => { close(); moving = r.id; body(); main.querySelector('.plan button')?.focus(); }), btn(t('planRemove'), onPlan((s, p) => planRemove(s, p, r.id)))];
+    if (o && opsSheet(ui, o, [el('p', 'reason', t('planHeld'))], d.fixed ? undefined : acts)) return;
     if (d.fixed) return sheet(head, note);
-    sheet(head, [...note, ...(o ? rushRow(o) : []), btn(t('planMove'), () => { close(); moving = r.id; body(); main.querySelector('.plan button')?.focus(); }), btn(t('planRemove'), onPlan((s, p) => planRemove(s, p, r.id)))]);
+    sheet(head, acts());
   }
 
   const update = d => { doc = d; tick(); if (open(d.site, depth) !== shown) body(); else live.forEach(f => f()); sheetLive.forEach(f => f()); };

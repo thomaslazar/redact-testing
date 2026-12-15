@@ -76,14 +76,36 @@ export function guard(site, staffId, roomId) {
 // a room is covered by a finished post on its level with an able guard, within Manhattan distance 2 tile to tile;
 // a relocating post keeps its guards but is out of service like any moving room.
 // cover gives the covering guard first in staff (id) order, or undefined.
+const near = (a, b) => a.depth === b.depth && tiles(a).some(([x, y]) => tiles(b).some(([u, v]) => Math.abs(x - u) + Math.abs(y - v) <= REACH));
+// the other rooms a post would cover (whether or not a guard stands there)
+export const reach = (site, postId) => { const p = site.rooms.find(r => r.id === postId); return p ? site.rooms.filter(r => r !== p && near(p, r)) : [] };
 export function cover(site, roomId) {
   const room = site.rooms.find(r => r.id === roomId);
   if (!room) return undefined;
-  const near = p => tiles(p).some(([x, y]) => tiles(room).some(([u, v]) => Math.abs(x - u) + Math.abs(y - v) <= REACH));
-  const inReach = new Set(site.rooms.filter(p => p.depth === room.depth && p.type === G && built(site, p) && near(p)).map(p => p.id));
+  const inReach = new Set(site.rooms.filter(p => p.type === G && built(site, p) && near(p, room)).map(p => p.id));
   return site.staff.find(s => s.kind === G && inReach.has(s.at) && able(site, s));
 }
 export const covered = (site, roomId) => !!cover(site, roomId);
+
+// What a room holds, for display only: { n, of, who: [staff ids] }, or null for an unbuilt room or one that holds no one.
+// Beds are pooled, so the people holding one (pending hires too) are counted into rooms of the type in room-id order.
+// Tests run in no particular lab: all of them show in the first finished lab (of: null, no limit).
+const rid = r => +r.id.slice(1);
+export function occupancy(site, roomId) {
+  const r = site.rooms.find(r => r.id === roomId);
+  if (!r || !(built(site, r) || r.moved === true)) return null;
+  if (r.type === G) { const who = guardsAt(site, r.id).map(s => s.id); return { n: who.length, of: GUARDS, who }; }
+  if (r.type === 'lab') {
+    const first = site.rooms.filter(o => o.type === 'lab' && built(site, o)).sort((a, b) => rid(a) - rid(b))[0];
+    const who = first === r ? site.tests.map(x => x.staff) : [];
+    return { n: who.length, of: null, who };
+  }
+  const kind = { quarters: 'staff', dblock: 'dclass' }[r.type];
+  if (!kind) return null;
+  const of = beds(site, [r])[kind], before = beds(site, site.rooms.filter(o => o.type === r.type && rid(o) < rid(r)))[kind];
+  const who = site.staff.filter(s => kind === 'dclass' ? s.kind === D : s.kind !== D).slice(before, before + of).map(s => s.id);
+  return { n: who.length, of, who };
+}
 
 // may push funding below zero; nothing else may. Hurt staff are paid too.
 export const payday = site => ({ ...site, funding: site.funding

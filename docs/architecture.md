@@ -33,9 +33,10 @@ checks both, and that every scp key is used.
 | `src/plan.js` | pure plan mode rules: draft edits, summary, confirm (`applyPlan`), `validPlan` |
 | `src/data/ops.js` | staff (hire, salary, arrival), staff cap, D-class batch and requisition prices |
 | `src/data/anomalies.js` | anomaly table: class, cell, allowance, fee, study, file sections, tests and outcomes (append only: indexes seed outcomes) |
-| `src/ops.js` | pure operations rules: hire, requisition, assign, guard posts and coverage, payday, intake and transfer, tests, file reading, `advance`, `validOps` |
+| `src/ops.js` | pure operations rules: hire, requisition, assign, guard posts and coverage, `occupancy`, payday, intake and transfer, tests, file reading, `advance`, `validOps` |
 | `src/data/incidents.js` | incident table: chance per hour, costs and outcomes, memo keys per kind |
 | `src/incidents.js` | pure incident rules: `roll` (one site hour's incidents), `validIncident` |
+| `src/report.js` | pure site report: `report(before, after, cappedMs)` and `shouldReport(awayMs)` |
 | `src/time.js` | `elapsed` and `catchUp`: the 24-hour cap and clock-jump rule |
 | `src/save.js` | save document, `validSave`, `migrate`, save codes, backup counter |
 | `src/store.js` | `IdbStore` and `MemoryStore`, `loadSave`, `commit` with `.prev`, `wipe` |
@@ -45,7 +46,8 @@ checks both, and that every scp key is used.
 | `src/rng.js` | seeded PRNG |
 | `src/ui.js` | shell: title, settings, install warning, saves, tick loop |
 | `src/siteview.js` | renders the HUD, the site grid and its actions, plan mode (draft grid, summary bar), and the one bottom sheet; exports small DOM and time helpers |
-| `src/opsview.js` | operations sheets through siteview's sheet: administration, visitor entrance, delivery bay, a held cell, the file |
+| `src/opsview.js` | operations sheets through siteview's sheet: administration, visitor entrance, delivery bay, a held cell, the file, quarters, D-class blocks, labs and security posts |
+| `src/reportview.js` | the site report screen, and `memo`, the memo line of an incident record (also used by Administration) |
 | `scp/` | CC BY-SA 3.0 SCP text: `LICENSE.md`, `CREDITS.md`, `lang/` |
 | `lang/` | `languages.json`, `en.json`, `de.json` (flat keys) |
 | `tools/serve.py` | local server on port 8083 with `Cache-Control: no-store` |
@@ -169,9 +171,21 @@ Room state is derived: built means `done <= site.t`; level -2 is open when `dug[
 to event instead of jumping: the next event is the earlier of the next site-hour boundary and
 the earliest test `done`. Clock boundaries count in `(t, t + ms]`; a test is due once
 `done <= now`, so a rushed test (due now) finishes on the next advance, even `advance(site, 0)`.
-At one instant the order is: tests done, study (hour), payday (day), D-class batch (day). So
+At one instant the order is: tests done, incidents (hour), study (hour), payday (day), D-class batch (day). So
 one advance of 24 hours equals 24 advances of one hour, and a test finishing at 10:30 frees its
 researcher for the 11:00 study.
+
+### Site report flow
+
+`ui.js` has one synchronous `now()` that runs `catchUp` and hands its result to `absence`, so
+whichever path catches up first (opening the game, coming back to the foreground, the tick, a
+save) takes an absence exactly once. If `shouldReport` holds for the time away (at least
+15 minutes of site time), `absence` keeps a `pending` report in memory: the site before the
+absence and the real time the 24-hour cap dropped; a second absence before Continue widens the
+same report. While the site screen is up, a pending report replaces it with `drawReport`
+(`report(before, now, dropped)`); Continue clears it and draws the site. `pending` is never
+saved, and the testing build's skip buttons advance the site through `act`, not `catchUp`, so
+they never raise a report.
 
 ## Operations UI
 
@@ -182,5 +196,9 @@ second; when anything else a sheet shows changes (a test ends, a hire arrives, p
 sheet is drawn again (`ui.again`), keeping its scroll position and the focused button. A
 sheet opened from another sheet keeps the first opener, so focus returns to the grid tile on
 close. In plan mode, fixed rooms with operations and held cells open the same sheets from
-`planSheet`; ops actions change only `doc.site` and each `ctx.act` starts from the current doc,
+`planSheet`. Quarters, D-class blocks, labs and security posts open an operations sheet once
+they hold people (`occupancy` is not null): the count, the codes, and for a post its guards and
+reach; the build sheet's actions (rush, demolish) or, in plan mode, the draft's (move, remove)
+are passed in as `acts()`, made again on every draw because they carry their own refreshers.
+Room tiles show the same occupancy as a short second line. Ops actions change only `doc.site` and each `ctx.act` starts from the current doc,
 so they and a draft confirm or discard never overwrite each other.

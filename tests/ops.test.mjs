@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newSite, place, remove } from '../src/site.js';
 import { startPlan, planMove, applyPlan } from '../src/plan.js';
-import { beds, cap, present, whyNotHire, hire, whyNotRequisition, requisitionCost, requisition, assign, payday, advance, validOps, able, guard, covered, posts, whyNotTest, startTest } from '../src/ops.js';
+import { beds, cap, present, whyNotHire, hire, whyNotRequisition, requisitionCost, requisition, assign, payday, advance, validOps, able, guard, covered, posts, whyNotTest, startTest, occupancy } from '../src/ops.js';
 
 const M = 60000, H = 60 * M, DAY = 24 * H, WEEK = 7 * DAY, SEED = 7;
 const deepFreeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v); return Object.freeze(o) };
@@ -226,4 +226,25 @@ test('a relocating post covers nothing until the move finishes, then covers from
   const done = go(m, 8 * M);   // a move takes a quarter of 30 min
   assert.equal(covered(done, 'r10'), true);
   assert.equal(covered(done, 'r9'), true);
+});
+
+test('occupancy: pooled beds split in room-id order, posts, labs, nothing elsewhere', () => {
+  let s = place(guarded(), 'quarters', -1, 4, 2);   // r12: 'r12' sorts before 'r7' as text, after it by number
+  s = place(place(s, 'dblock', -1, 1, 2), 'lab', -1, 3, 3);   // r13, r14
+  assert.equal(occupancy(s, 'r12'), null);   // not built yet
+  s = { ...go(s, 60 * M), funding: 5000 };
+  for (const k of ['security', 'researcher', 'security', 'researcher', 'researcher']) s = hire(s, SEED, k);
+  assert.deepEqual(occupancy(s, 'r7'), { n: 4, of: 4, who: ['s1', 's2', 's3', 's4'] });   // pending hires hold their beds
+  assert.deepEqual(occupancy(s, 'r12'), { n: 1, of: 4, who: ['s5'] });
+  s = go(s, H);
+  s = guard(s, 's1', 'r8');
+  assert.deepEqual(occupancy(s, 'r8'), { n: 1, of: 2, who: ['s1'] });
+  s = requisition(s, SEED);
+  assert.deepEqual(occupancy(s, 'r13'), { n: 1, of: 6, who: ['s6'] });
+  assert.deepEqual(occupancy(s, 'r14'), { n: 0, of: null, who: [] });
+  const t = startTest(assign({ ...s, held: [{ anomaly: 'scp999', room: 'r9' }] }, 's2', 'scp999'), 'scp999', 'observe');
+  assert.deepEqual(occupancy(t, 'r14'), { n: 1, of: null, who: ['s2'] });
+  for (const id of ['r9', 'r11', 'r1', 'r99']) assert.equal(occupancy(s, id), null);
+  const m = applyPlan(s, planMove(s, startPlan(s), 'r7', -1, 4, 3));   // a relocating room keeps its beds and people
+  assert.deepEqual(occupancy(m, 'r7'), occupancy(s, 'r7'));
 });

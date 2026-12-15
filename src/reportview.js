@@ -9,6 +9,13 @@ import { t } from './i18n.js';
 const MIN = 60000;
 const signed = n => n.toLocaleString(document.documentElement.lang, { signDisplay: 'exceptZero' });
 
+// an incident record's memo line; also the Administration sheet's recent incidents, where the room may since be gone
+export function memo(s, i) {
+  const d = INCIDENTS[i.kind], memoKey = d.memoKey[i.covered ? 'covered' : 'open'], type = s.rooms.find(r => r.id === i.room)?.type;
+  return t(memoKey, { room: type ? t(ROOMS[type].nameKey) : t('incRoomGone'), n: i.kind === 'fault' ? (i.covered ? d.covered : d.open).cost : d.hours,
+    anomaly: i.anomaly ? t(ANOMALIES[i.anomaly].nameKey) : '', code: i.hurt.length ? s.staff.find(p => p.id === i.hurt[0]).code : '' });
+}
+
 export function drawReport(root, rep, ctx) {
   const s = ctx.site, who = id => s.staff.find(p => p.id === id);
   const section = (head, lines) => lines.length ? [el('h3', '', head), ...lines] : [];
@@ -17,12 +24,7 @@ export function drawReport(root, rep, ctx) {
     const d = ANOMALIES[e.anomaly].tests.find(d => d.id === e.test), o = d.outcomes.find(o => o.key === e.outcome);
     return [el('b', '', t('logHead', { when: when(e.t), name: t(d.nameKey) })), p(t(o.logKey))];
   });
-  const incidents = rep.incidents.map(i => {
-    const d = INCIDENTS[i.kind], memoKey = d.memoKey[i.covered ? 'covered' : 'open'];
-    const type = s.rooms.find(r => r.id === i.room).type, room = t(ROOMS[type].nameKey);
-    return p(t(memoKey, { room, n: i.kind === 'fault' ? (i.covered ? d.covered : d.open).cost : d.hours,
-      anomaly: i.anomaly ? t(ANOMALIES[i.anomaly].nameKey) : '', code: i.hurt.length ? who(i.hurt[0]).code : '' }));
-  });
+  const incidents = rep.incidents.map(i => p(memo(s, i)));
   const accounts = [...(rep.funding ? [p(t('reportFunding', { n: signed(rep.funding) }))] : []), ...(rep.research ? [p(t('reportResearch', { n: signed(rep.research) }))] : [])];
   const people = [...(rep.dclassIn ? [p(t('reportDclassIn', { n: rep.dclassIn }))] : []), ...(rep.dclassLost ? [p(t('reportDclassLost', { n: rep.dclassLost }))] : []),
     ...rep.staffIn.map(id => p(who(id).kind === 'security' ? t('reportArrivedSecurity', { code: who(id).code }) : t('reportArrivedResearcher', { code: who(id).code })))];
