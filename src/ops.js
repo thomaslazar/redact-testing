@@ -72,12 +72,13 @@ export function guard(site, staffId, roomId) {
   if (roomId !== null && s.at !== roomId && guardsAt(site, roomId).length >= GUARDS) fail('full');
   return { ...site, staff: site.staff.map(o => o === s ? { ...o, at: roomId } : o) };
 }
-// a room is covered by a post on its level with an able guard, within Manhattan distance 2 tile to tile
+// a room is covered by a finished post on its level with an able guard, within Manhattan distance 2 tile to tile;
+// a relocating post keeps its guards but is out of service like any moving room
 export function covered(site, roomId) {
   const room = site.rooms.find(r => r.id === roomId);
   if (!room) return false;
   const near = p => tiles(p).some(([x, y]) => tiles(room).some(([u, v]) => Math.abs(x - u) + Math.abs(y - v) <= REACH));
-  return site.rooms.some(p => p.depth === room.depth && isPost(site, p) && guardsAt(site, p.id).some(s => able(site, s)) && near(p));
+  return site.rooms.some(p => p.depth === room.depth && p.type === G && built(site, p) && guardsAt(site, p.id).some(s => able(site, s)) && near(p));
 }
 
 // may push funding below zero; nothing else may. Hurt staff are paid too.

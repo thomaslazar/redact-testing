@@ -163,6 +163,7 @@ test('guard errors and the two-guard limit', () => {
   assert.throws(() => guard(s, 's3', 'r8'), { message: 'full' });
   assert.equal(guard(s, 's1', 'r8').staff[0].at, 'r8');   // already there
   assert.deepEqual(posts(guard(s, 's1', null)), [{ room: 'r8', guards: ['s2'] }]);
+  assert.equal(guard(hurt(s, 's1', s.t + H), 's1', null).staff[0].at, null);   // a hurt guard can stand down
 });
 
 test('coverage: distance 2 on the same level, an able guard', () => {
@@ -209,4 +210,16 @@ test('demolishing or moving a post unassigns its guards', () => {
   assert.equal(m.staff[0].at, null);
   assert.equal(m.staff.length, 1);
   assert.equal(applyPlan(s, planMove(s, startPlan(s), 'r10', -1, 1, 3)).staff[0].at, 'r8');   // other moves keep the post
+});
+
+test('a relocating post covers nothing until the move finishes, then covers from the new spot', () => {
+  const s = guard(go(hire(guarded(), SEED, 'security'), H), 's1', 'r8');
+  assert.equal(covered(s, 'r10'), false);   // distance 3 from (2,1)
+  const m = guard(applyPlan(s, planMove(s, startPlan(s), 'r8', -1, 1, 3)), 's1', 'r8');   // re-posted while relocating
+  assert.equal(m.staff[0].at, 'r8');
+  assert.equal(covered(m, 'r8'), false);
+  assert.equal(covered(m, 'r10'), false);
+  const done = go(m, 8 * M);   // a move takes a quarter of 30 min
+  assert.equal(covered(done, 'r10'), true);
+  assert.equal(covered(done, 'r9'), true);
 });
